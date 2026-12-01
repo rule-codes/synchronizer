@@ -1,0 +1,9 @@
+# .github/metadata.yaml
+description: "Mutex-and-condvar bundles for mutual exclusion and signaling, discriminated by wait mechanism, for Swift."
+topics:
+  - compositions
+  - synchronization
+homepage: "https://rule.codes"
+readme:
+  family: E
+layer: compositions
