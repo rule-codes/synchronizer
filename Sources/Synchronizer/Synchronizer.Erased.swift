@@ -1,8 +1,8 @@
 extension Synchronizer {
 
-    /// A synchronizer of any type, stored without it. Copies share the synchronizer they wrap.
     // swift-linter:disable:next unchecked sendable without reason
     // REASON: the one stored closure calls only the wrapped synchronizer's synchronize(_:), whose job is to be called from several threads at once, and the source is taken sending, so no other reference to it is left.
+    /// A synchronizer of any type, stored without it. Copies share the synchronizer they wrap.
     public struct Erased: Synchronizer.`Protocol`, @unchecked Sendable {
         @usableFromInline
         internal let _runSynced: (() -> Void) -> Void
