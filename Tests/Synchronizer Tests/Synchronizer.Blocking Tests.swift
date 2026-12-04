@@ -1,5 +1,5 @@
 import Synchronization
-import Synchronizers_Test_Support
+import Synchronizer
 import Testing
 
 #if canImport(Darwin)
@@ -25,7 +25,7 @@ extension `Synchronizer.Blocking Tests`.Unit {
     func `waiters starts at zero`() {
         let sync = Synchronizer.Blocking<1>()
         sync.lock()
-        #expect(sync.waiters(condition: 0) == 0)
+        #expect(sync.waiters(condition: .zero) == 0)
         sync.unlock()
     }
 
@@ -33,7 +33,7 @@ extension `Synchronizer.Blocking Tests`.Unit {
     func `signalIfWaiters returns false when no waiters`() {
         let sync = Synchronizer.Blocking<1>()
         sync.lock()
-        let result = sync.signalIfWaiters(condition: 0)
+        let result = sync.counted.signal(condition: .zero)
         sync.unlock()
         #expect(result == false)
     }
@@ -42,7 +42,7 @@ extension `Synchronizer.Blocking Tests`.Unit {
     func `broadcastIfWaiters returns false when no waiters`() {
         let sync = Synchronizer.Blocking<1>()
         sync.lock()
-        let result = sync.broadcastIfWaiters(condition: 0)
+        let result = sync.counted.broadcast(condition: .zero)
         sync.unlock()
         #expect(result == false)
     }
@@ -60,8 +60,8 @@ extension `Synchronizer.Blocking Tests`.Unit {
     func `Dual Channel signalIfWaiters returns false when empty`() {
         let sync = Synchronizer.Blocking<2>()
         sync.lock()
-        #expect(sync.worker.signalIfWaiters() == false)
-        #expect(sync.deadline.signalIfWaiters() == false)
+        #expect(sync.worker.counted.signal() == false)
+        #expect(sync.deadline.counted.signal() == false)
         sync.unlock()
     }
 
@@ -69,8 +69,8 @@ extension `Synchronizer.Blocking Tests`.Unit {
     func `Dual Channel broadcastIfWaiters returns false when empty`() {
         let sync = Synchronizer.Blocking<2>()
         sync.lock()
-        #expect(sync.worker.broadcastIfWaiters() == false)
-        #expect(sync.deadline.broadcastIfWaiters() == false)
+        #expect(sync.worker.counted.broadcast() == false)
+        #expect(sync.deadline.counted.broadcast() == false)
         sync.unlock()
     }
 }
@@ -99,7 +99,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
             sync.lock()
             waiterReady.store(true, ordering: .releasing)
             while !shouldWake.load(ordering: .acquiring) {
-                sync.waitTracked(condition: 0)
+                sync.counted.wait(condition: .zero)
             }
             sync.unlock()
         }
@@ -111,9 +111,9 @@ extension `Synchronizer.Blocking Tests`.Integration {
         smallSleep(milliseconds: 20)
 
         sync.lock()
-        let count = sync.waiters(condition: 0)
+        let count = sync.waiters(condition: .zero)
         shouldWake.store(true, ordering: .releasing)
-        sync.broadcast(condition: 0)
+        sync.broadcast(condition: .zero)
         sync.unlock()
 
         try handle.join()
@@ -128,7 +128,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
         let handle = try Kernel.Thread.spawn {
             sync.lock()
-            _ = sync.waitTracked(condition: 0, timeout: .milliseconds(10))
+            _ = sync.counted.wait(condition: .zero, timeout: .milliseconds(10))
             sync.unlock()
             threadDone.store(true, ordering: .releasing)
         }
@@ -136,7 +136,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         try handle.join()
 
         sync.lock()
-        let count = sync.waiters(condition: 0)
+        let count = sync.waiters(condition: .zero)
         sync.unlock()
 
         #expect(count == 0)
@@ -152,7 +152,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let handle = try Kernel.Thread.spawn {
             sync.lock()
             waiterReady.store(true, ordering: .releasing)
-            sync.waitTracked(condition: 0)
+            sync.counted.wait(condition: .zero)
             waiterWoken.store(true, ordering: .releasing)
             sync.unlock()
         }
@@ -163,7 +163,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         smallSleep(milliseconds: 20)
 
         sync.lock()
-        let hadWaiters = sync.signalIfWaiters(condition: 0)
+        let hadWaiters = sync.counted.signal(condition: .zero)
         sync.unlock()
 
         try handle.join()
@@ -182,21 +182,21 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let handle1 = try Kernel.Thread.spawn {
             sync.lock()
             waitersReady.wrappingAdd(1, ordering: .releasing)
-            sync.waitTracked(condition: 0)
+            sync.counted.wait(condition: .zero)
             waitersWoken.wrappingAdd(1, ordering: .releasing)
             sync.unlock()
         }
         let handle2 = try Kernel.Thread.spawn {
             sync.lock()
             waitersReady.wrappingAdd(1, ordering: .releasing)
-            sync.waitTracked(condition: 0)
+            sync.counted.wait(condition: .zero)
             waitersWoken.wrappingAdd(1, ordering: .releasing)
             sync.unlock()
         }
         let handle3 = try Kernel.Thread.spawn {
             sync.lock()
             waitersReady.wrappingAdd(1, ordering: .releasing)
-            sync.waitTracked(condition: 0)
+            sync.counted.wait(condition: .zero)
             waitersWoken.wrappingAdd(1, ordering: .releasing)
             sync.unlock()
         }
@@ -207,15 +207,15 @@ extension `Synchronizer.Blocking Tests`.Integration {
         smallSleep(milliseconds: 30)
 
         sync.lock()
-        let count = sync.waiters(condition: 0)
-        let hadWaiters = sync.broadcastIfWaiters(condition: 0)
+        let count = sync.waiters(condition: .zero)
+        let hadWaiters = sync.counted.broadcast(condition: .zero)
         sync.unlock()
 
         try handle1.join()
         try handle2.join()
         try handle3.join()
 
-        #expect(count == numWaiters)
+        #expect(Int(bitPattern: count) == numWaiters)
         #expect(hadWaiters == true)
         #expect(waitersWoken.load(ordering: .acquiring) == numWaiters)
     }
@@ -227,7 +227,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
         let handle = try Kernel.Thread.spawn {
             sync.lock()
-            let result = sync.waitTracked(condition: 0, timeout: .milliseconds(10))
+            let result = sync.counted.wait(condition: .zero, timeout: .milliseconds(10))
             timedOut.store(!result, ordering: .releasing)
             sync.unlock()
         }
@@ -235,7 +235,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         try handle.join()
 
         sync.lock()
-        let count = sync.waiters(condition: 0)
+        let count = sync.waiters(condition: .zero)
         sync.unlock()
 
         #expect(count == 0)
@@ -251,7 +251,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let handle = try Kernel.Thread.spawn {
             sync.lock()
             trackedReady.store(true, ordering: .releasing)
-            sync.waitTracked(condition: 0)
+            sync.counted.wait(condition: .zero)
             trackedWoken.store(true, ordering: .releasing)
             sync.unlock()
         }
@@ -262,7 +262,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         smallSleep(milliseconds: 20)
 
         sync.lock()
-        sync.broadcast(condition: 0)
+        sync.broadcast(condition: .zero)
         sync.unlock()
 
         try handle.join()
@@ -279,7 +279,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let handle = try Kernel.Thread.spawn {
             sync.lock()
             waiterReady.store(true, ordering: .releasing)
-            sync.worker.waitTracked()
+            sync.worker.counted.wait()
             waiterWoken.store(true, ordering: .releasing)
             sync.unlock()
         }
@@ -291,7 +291,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
         sync.lock()
         let count = sync.worker.waiters
-        let hadWaiters = sync.worker.broadcastIfWaiters()
+        let hadWaiters = sync.worker.counted.broadcast()
         sync.unlock()
 
         try handle.join()
