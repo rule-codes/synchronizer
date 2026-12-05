@@ -1,24 +1,24 @@
 import Synchronization
-import Synchronizers_Test_Support
+import Synchronizer
 import Testing
 
-enum `Synchronize Tests` {}
+enum `Synchronizer.Erased Tests` {}
 
-extension `Synchronize Tests` {
+extension `Synchronizer.Erased Tests` {
     @Suite
     struct Test {}
 }
 
-extension `Synchronize Tests`.Test {
+extension `Synchronizer.Erased Tests`.Test {
     @Suite
     struct `Type Erasure` {}
 }
 
-extension `Synchronize Tests`.Test.`Type Erasure` {
+extension `Synchronizer.Erased Tests`.Test.`Type Erasure` {
     @Test
     func `wraps Synchronizer.Blocking via default init`() {
         let source = Synchronizer.Blocking<1>()
-        let witness = Synchronize(source)
+        let witness = Synchronizer.Erased(source)
         let result = witness.synchronize { 42 }
         #expect(result == 42)
     }
@@ -26,7 +26,7 @@ extension `Synchronize Tests`.Test.`Type Erasure` {
     @Test
     func `wraps Synchronizer.Blocking<2> via default init`() {
         let source = Synchronizer.Blocking<2>()
-        let witness = Synchronize(source)
+        let witness = Synchronizer.Erased(source)
         let result: Int = witness.synchronize { 7 }
         #expect(result == 7)
     }
@@ -34,7 +34,7 @@ extension `Synchronize Tests`.Test.`Type Erasure` {
     @Test
     func `witness copy shares captured source`() {
         let source = Synchronizer.Blocking<1>()
-        let witness = Synchronize(source)
+        let witness = Synchronizer.Erased(source)
         let copy = witness
 
         let a = witness.synchronize { 1 }
@@ -46,7 +46,7 @@ extension `Synchronize Tests`.Test.`Type Erasure` {
     @Test
     func `witness preserves return value`() {
         let source = Synchronizer.Blocking<1>()
-        let witness = Synchronize(source)
+        let witness = Synchronizer.Erased(source)
         struct Pair: Equatable {
             let a: Int
             let b: Int
@@ -60,7 +60,7 @@ extension `Synchronize Tests`.Test.`Type Erasure` {
         enum WitnessError: Swift.Error, Equatable { case faulted }
 
         let source = Synchronizer.Blocking<1>()
-        let witness = Synchronize(source)
+        let witness = Synchronizer.Erased(source)
         do throws(WitnessError) {
             let _ = try witness.synchronize { () throws(WitnessError) -> Int in
                 throw .faulted
@@ -74,7 +74,7 @@ extension `Synchronize Tests`.Test.`Type Erasure` {
     @Test
     func `witness is Sendable`() {
         let source = Synchronizer.Blocking<1>()
-        let witness = Synchronize(source)
+        let witness = Synchronizer.Erased(source)
 
         func acceptsSendable<S: Sendable>(_ s: S) -> S { s }
         let _ = acceptsSendable(witness)

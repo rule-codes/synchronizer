@@ -1,11 +1,11 @@
-extension Synchronizer.Blocking where N == 2 {
+extension Synchronizer.Blocking {
 
     public struct Broadcast: Sendable {
         @usableFromInline
-        internal let sync: Synchronizer.Blocking<2>
+        internal let sync: Synchronizer.Blocking<N>
 
         @inlinable
-        package init(sync: Synchronizer.Blocking<2>) {
+        package init(sync: Synchronizer.Blocking<N>) {
             self.sync = sync
         }
     }
@@ -17,7 +17,10 @@ extension Synchronizer.Blocking where N == 2 {
 
 extension Synchronizer.Blocking.Broadcast {
 
+    /// Wakes every waiter on every condition.
     public func all() {
-        sync.broadcastAll()
+        (0..<N).forEach { index in
+            sync.conditions[index].broadcast()
+        }
     }
 }
