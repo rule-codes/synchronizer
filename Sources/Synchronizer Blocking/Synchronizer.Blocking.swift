@@ -49,7 +49,7 @@ extension Synchronizer.Blocking {
         conditions[index].wait(mutex: mutex)
     }
 
-    public func wait(condition index: Int = 0, timeout: Duration) -> Bool {
+    public func wait(condition index: Int = 0, timeout: Swift.Duration) -> Bool {
         precondition(index >= 0 && index < N, "Condition index \(index) out of bounds (0..<\(N))")
         return conditions[index].wait(mutex: mutex, timeout: timeout)
     }
@@ -90,7 +90,7 @@ extension Synchronizer.Blocking {
         conditions[index].wait(mutex: mutex)
     }
 
-    public func waitTracked(condition index: Int = 0, timeout: Duration) -> Bool {
+    public func waitTracked(condition index: Int = 0, timeout: Swift.Duration) -> Bool {
         precondition(index >= 0 && index < N, "Condition index \(index) out of bounds (0..<\(N))")
         waiterCounts[index] += 1
         defer {

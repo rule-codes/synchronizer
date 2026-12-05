@@ -29,7 +29,7 @@ extension Synchronizer.Blocking.Channel {
         sync.wait(condition: index)
     }
 
-    public func wait(timeout: Duration) -> Bool {
+    public func wait(timeout: Swift.Duration) -> Bool {
         sync.wait(condition: index, timeout: timeout)
     }
 
@@ -49,7 +49,7 @@ extension Synchronizer.Blocking.Channel {
         sync.waitTracked(condition: index)
     }
 
-    public func waitTracked(timeout: Duration) -> Bool {
+    public func waitTracked(timeout: Swift.Duration) -> Bool {
         sync.waitTracked(condition: index, timeout: timeout)
     }
 
