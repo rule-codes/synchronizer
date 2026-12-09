@@ -1,6 +1,6 @@
 # synchronizer
 
-Use this package when threads share state behind one lock and need to block until another thread signals, on one or more separate conditions. Start from `Synchronizer.Blocking<N>`, which pairs a mutex with N condition variables. Write code against `Synchronizer.Protocol` when it should accept any synchronizer, wrap one in `Synchronizer.Erased` to store it without its concrete type, and conform to `Synchronizable` to expose the synchronizer a type owns. If you want a barrier, gate or counting semaphore rather than raw waits and signals, use swift-threads, which builds them on `Synchronizer.Blocking<N>`.
+Use this package when threads share state behind one lock and need to block until another thread signals, on one or more separate conditions. Start from `Synchronizer.Blocking<N>`, which pairs a mutex with N condition variables. Write code against `Synchronizer.Protocol` when it should accept any synchronizer, wrap one in `Synchronizer.Erased` to store it without its concrete type, and conform to `Synchronizable` to expose the synchronizer a type owns. If you want a barrier, gate or counting semaphore rather than raw waits and signals, use thread, which builds them on `Synchronizer.Blocking<N>`.
 
 ## Laws
 
