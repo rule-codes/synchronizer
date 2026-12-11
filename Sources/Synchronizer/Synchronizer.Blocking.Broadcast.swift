@@ -17,7 +17,6 @@ extension Synchronizer.Blocking {
 
 extension Synchronizer.Blocking.Broadcast {
 
-    /// Wakes every waiter on every condition.
     public func all() {
         for index in (0..<N) {
             sync.conditions[index].broadcast()

@@ -49,7 +49,6 @@ extension Synchronizer.Blocking {
 
 extension Synchronizer.Blocking {
 
-    /// The index of `condition` in the N conditions; traps when it is not below N.
     @usableFromInline
     internal func slot(_ condition: Ordinal) -> Int {
         let index = Int(bitPattern: condition)
@@ -75,7 +74,6 @@ extension Synchronizer.Blocking {
         conditions[slot(condition)].broadcast()
     }
 
-    /// The threads blocked in `counted.wait(condition:)` on `condition`; plain waits are not counted.
     public func waiters(condition: Ordinal = .zero) -> Cardinal {
         Cardinal(UInt(waiterCounts[slot(condition)]))
     }
@@ -83,7 +81,6 @@ extension Synchronizer.Blocking {
 
 extension Synchronizer.Blocking {
 
-    /// The waits that count their waiters, and the signals that act only when one is counted.
     public var counted: Counted { Counted(sync: self) }
 }
 

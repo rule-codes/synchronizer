@@ -48,7 +48,6 @@ extension Synchronizer.Blocking.Channel {
 
 extension Synchronizer.Blocking.Channel {
 
-    /// The waits on this channel that count their waiters, and the signals that act only when one is counted.
     public var counted: Counted { Counted(channel: self) }
 }
 

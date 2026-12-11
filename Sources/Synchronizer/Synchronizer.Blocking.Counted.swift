@@ -33,7 +33,6 @@ extension Synchronizer.Blocking.Counted {
         return sync.conditions[index].wait(mutex: sync.mutex, timeout: timeout)
     }
 
-    /// Signals `condition` when a counted waiter is blocked on it, and returns whether one was.
     @discardableResult
     public func signal(condition: Ordinal = .zero) -> Bool {
         let index = sync.slot(condition)
@@ -42,7 +41,6 @@ extension Synchronizer.Blocking.Counted {
         return true
     }
 
-    /// Broadcasts `condition` when a counted waiter is blocked on it, and returns whether one was.
     @discardableResult
     public func broadcast(condition: Ordinal = .zero) -> Bool {
         let index = sync.slot(condition)
