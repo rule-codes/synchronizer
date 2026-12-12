@@ -1,0 +1,300 @@
+#if (os(macOS) || os(Linux)) && !DEBUG
+    import Benchmark
+    import Synchronization
+    import Synchronizer
+    import Testing
+
+    #if canImport(Darwin)
+        import Darwin
+    #elseif canImport(Glibc)
+        import Glibc
+    #endif
+
+    extension Allocations {
+        @Test
+        func `Synchronizer.Blocking.init()`() {
+            Self.record("Synchronizer.Blocking.init()", expected: 3) {
+                Benchmark.consume(Synchronizer.Blocking<1>())
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.lock()`() {
+            let sync = Synchronizer.Blocking<1>()
+            Self.record("Synchronizer.Blocking.lock()", expected: 0) {
+                sync.lock()
+                sync.unlock()
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.unlock()`() {
+            let sync = Synchronizer.Blocking<1>()
+            Self.record("Synchronizer.Blocking.unlock()", expected: 0) {
+                sync.lock()
+                sync.unlock()
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.synchronize(_:)`() {
+            let sync = Synchronizer.Blocking<1>()
+            Self.record("Synchronizer.Blocking.synchronize(_:)", expected: 0) {
+                Benchmark.consume(sync.synchronize { 1 })
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.wait(condition:)`() throws {
+            let sync = Synchronizer.Blocking<1>()
+            try waking(sync) {
+                Self.record("Synchronizer.Blocking.wait(condition:)", expected: 0) {
+                    sync.lock()
+                    sync.wait(condition: .zero)
+                    sync.unlock()
+                }
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.wait(condition:timeout:)`() {
+            let sync = Synchronizer.Blocking<1>()
+            Self.record("Synchronizer.Blocking.wait(condition:timeout:)", expected: 0) {
+                sync.lock()
+                Benchmark.consume(sync.wait(condition: .zero, timeout: .zero))
+                sync.unlock()
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.signal(condition:)`() {
+            let sync = Synchronizer.Blocking<1>()
+            Self.record("Synchronizer.Blocking.signal(condition:)", expected: 0) {
+                sync.signal(condition: .zero)
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.broadcast(condition:)`() {
+            let sync = Synchronizer.Blocking<1>()
+            Self.record("Synchronizer.Blocking.broadcast(condition:)", expected: 0) {
+                sync.broadcast(condition: .zero)
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.waiters(condition:)`() {
+            let sync = Synchronizer.Blocking<1>()
+            Self.record("Synchronizer.Blocking.waiters(condition:)", expected: 0) {
+                Benchmark.consume(sync.waiters(condition: .zero))
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.broadcast`() {
+            let sync = Synchronizer.Blocking<1>()
+            Self.record("Synchronizer.Blocking.broadcast", expected: 0) {
+                Benchmark.consume(sync.broadcast)
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Broadcast.all()`() {
+            let sync = Synchronizer.Blocking<2>()
+            Self.record("Synchronizer.Blocking.Broadcast.all()", expected: 0) {
+                sync.broadcast.all()
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.counted`() {
+            let sync = Synchronizer.Blocking<1>()
+            Self.record("Synchronizer.Blocking.counted", expected: 0) {
+                Benchmark.consume(sync.counted)
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Counted.wait(condition:)`() throws {
+            let sync = Synchronizer.Blocking<1>()
+            try waking(sync) {
+                Self.record("Synchronizer.Blocking.Counted.wait(condition:)", expected: 0) {
+                    sync.lock()
+                    sync.counted.wait(condition: .zero)
+                    sync.unlock()
+                }
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Counted.wait(condition:timeout:)`() {
+            let sync = Synchronizer.Blocking<1>()
+            Self.record("Synchronizer.Blocking.Counted.wait(condition:timeout:)", expected: 0) {
+                sync.lock()
+                Benchmark.consume(sync.counted.wait(condition: .zero, timeout: .zero))
+                sync.unlock()
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Counted.signal(condition:)`() {
+            let sync = Synchronizer.Blocking<1>()
+            Self.record("Synchronizer.Blocking.Counted.signal(condition:)", expected: 0) {
+                Benchmark.consume(sync.counted.signal(condition: .zero))
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Counted.broadcast(condition:)`() {
+            let sync = Synchronizer.Blocking<1>()
+            Self.record("Synchronizer.Blocking.Counted.broadcast(condition:)", expected: 0) {
+                Benchmark.consume(sync.counted.broadcast(condition: .zero))
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.worker`() {
+            let sync = Synchronizer.Blocking<2>()
+            Self.record("Synchronizer.Blocking.worker", expected: 0) {
+                Benchmark.consume(sync.worker)
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.deadline`() {
+            let sync = Synchronizer.Blocking<2>()
+            Self.record("Synchronizer.Blocking.deadline", expected: 0) {
+                Benchmark.consume(sync.deadline)
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Channel.wait()`() throws {
+            let sync = Synchronizer.Blocking<2>()
+            try waking(sync) {
+                Self.record("Synchronizer.Blocking.Channel.wait()", expected: 0) {
+                    sync.lock()
+                    sync.worker.wait()
+                    sync.unlock()
+                }
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Channel.wait(timeout:)`() {
+            let sync = Synchronizer.Blocking<2>()
+            Self.record("Synchronizer.Blocking.Channel.wait(timeout:)", expected: 0) {
+                sync.lock()
+                Benchmark.consume(sync.worker.wait(timeout: .zero))
+                sync.unlock()
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Channel.signal()`() {
+            let sync = Synchronizer.Blocking<2>()
+            Self.record("Synchronizer.Blocking.Channel.signal()", expected: 0) {
+                sync.worker.signal()
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Channel.broadcast()`() {
+            let sync = Synchronizer.Blocking<2>()
+            Self.record("Synchronizer.Blocking.Channel.broadcast()", expected: 0) {
+                sync.worker.broadcast()
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Channel.waiters`() {
+            let sync = Synchronizer.Blocking<2>()
+            Self.record("Synchronizer.Blocking.Channel.waiters", expected: 0) {
+                Benchmark.consume(sync.worker.waiters)
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Channel.counted`() {
+            let sync = Synchronizer.Blocking<2>()
+            Self.record("Synchronizer.Blocking.Channel.counted", expected: 0) {
+                Benchmark.consume(sync.worker.counted)
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Channel.Counted.wait()`() throws {
+            let sync = Synchronizer.Blocking<2>()
+            try waking(sync) {
+                Self.record("Synchronizer.Blocking.Channel.Counted.wait()", expected: 0) {
+                    sync.lock()
+                    sync.worker.counted.wait()
+                    sync.unlock()
+                }
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Channel.Counted.wait(timeout:)`() {
+            let sync = Synchronizer.Blocking<2>()
+            Self.record("Synchronizer.Blocking.Channel.Counted.wait(timeout:)", expected: 0) {
+                sync.lock()
+                Benchmark.consume(sync.worker.counted.wait(timeout: .zero))
+                sync.unlock()
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Channel.Counted.signal()`() {
+            let sync = Synchronizer.Blocking<2>()
+            Self.record("Synchronizer.Blocking.Channel.Counted.signal()", expected: 0) {
+                Benchmark.consume(sync.worker.counted.signal())
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Channel.Counted.broadcast()`() {
+            let sync = Synchronizer.Blocking<2>()
+            Self.record("Synchronizer.Blocking.Channel.Counted.broadcast()", expected: 0) {
+                Benchmark.consume(sync.worker.counted.broadcast())
+            }
+        }
+
+        @Test
+        func `Synchronizer.Erased.init(_:)`() {
+            Self.record("Synchronizer.Erased.init(_:)", expected: 4) {
+                Benchmark.consume(Synchronizer.Erased(Synchronizer.Blocking<1>()))
+            }
+        }
+
+        @Test
+        func `Synchronizer.Erased.init(consuming:)`() {
+            Self.record("Synchronizer.Erased.init(consuming:)", expected: 4) {
+                Benchmark.consume(Synchronizer.Erased(consuming: Synchronizer.Blocking<1>()))
+            }
+        }
+
+        @Test
+        func `Synchronizer.Erased.synchronize(_:)`() {
+            let erased = Synchronizer.Erased(Synchronizer.Blocking<1>())
+            Self.record("Synchronizer.Erased.synchronize(_:)", expected: 0) {
+                Benchmark.consume(erased.synchronize { 1 })
+            }
+        }
+    }
+
+    private func waking<let N: Int>(_ sync: Synchronizer.Blocking<N>, _ body: () -> Void) throws {
+        let stop = Atomic<Bool>(false)
+        let handle = try Kernel.Thread.spawn {
+            while !stop.load(ordering: .acquiring) {
+                sync.lock()
+                sync.broadcast.all()
+                sync.unlock()
+                usleep(50)
+            }
+        }
+        body()
+        stop.store(true, ordering: .releasing)
+        try handle.join()
+    }
+#endif
