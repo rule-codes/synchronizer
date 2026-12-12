@@ -325,3 +325,71 @@ extension `Synchronizer.Blocking Tests`.Integration {
         }
     }
 }
+
+extension `Synchronizer.Blocking Tests`.Integration {
+    @Test
+    func `an early wake keeps the same deadline`() throws {
+        let sync = Synchronizer.Blocking<1>()
+        let waiterReady = Atomic<Bool>(false)
+        let deadline = Clock.Continuous.Deadline.after(.milliseconds(500), from: Clock.Continuous.now)
+
+        let handle = try Kernel.Thread.spawn {
+            sync.lock()
+            waiterReady.store(true, ordering: .releasing)
+            sync.unlock()
+            smallSleep(milliseconds: 250)
+            sync.lock()
+            sync.signal(condition: .zero)
+            sync.unlock()
+        }
+
+        sync.lock()
+        while !waiterReady.load(ordering: .acquiring) {
+            sync.unlock()
+            smallSleep(milliseconds: 1)
+            sync.lock()
+        }
+        let woken = sync.wait(condition: .zero, until: deadline)
+        let wokenAt = Clock.Continuous.now
+        var expired = false
+        while !expired {
+            expired = !sync.wait(condition: .zero, until: deadline)
+        }
+        let expiredAt = Clock.Continuous.now
+        sync.unlock()
+        try handle.join()
+
+        #expect(woken)
+        #expect(!deadline.hasExpired(at: wokenAt))
+        #expect(deadline.hasExpired(at: expiredAt))
+        #expect(deadline.remaining(at: wokenAt).map { $0 < .milliseconds(500) } == true)
+        #expect(deadline.instant.map { expiredAt.offset - $0.offset < .milliseconds(200) } == true)
+    }
+
+    @Test
+    func `a passed deadline returns false at once`() {
+        let sync = Synchronizer.Blocking<2>()
+        let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
+        sync.lock()
+        #expect(sync.wait(condition: .zero, until: deadline) == false)
+        #expect(sync.counted.wait(condition: .zero, until: deadline) == false)
+        #expect(sync.worker.wait(until: deadline) == false)
+        #expect(sync.worker.counted.wait(until: deadline) == false)
+        #expect(sync.waiters(condition: .zero) == 0)
+        sync.unlock()
+    }
+
+    @Test
+    func `counted wait until a deadline counts the waiter and times out`() throws {
+        let sync = Synchronizer.Blocking<2>()
+        let deadline = Clock.Continuous.Deadline.after(.milliseconds(10), from: Clock.Continuous.now)
+        sync.lock()
+        var expired = false
+        while !expired {
+            expired = !sync.deadline.counted.wait(until: deadline)
+        }
+        #expect(sync.deadline.waiters == 0)
+        sync.unlock()
+        #expect(deadline.hasExpired(at: Clock.Continuous.now))
+    }
+}

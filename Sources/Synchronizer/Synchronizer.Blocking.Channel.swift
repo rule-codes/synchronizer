@@ -33,6 +33,10 @@ extension Synchronizer.Blocking.Channel {
         sync.wait(condition: condition, timeout: timeout)
     }
 
+    public func wait(until deadline: Clock.Continuous.Deadline) -> Bool {
+        sync.wait(condition: condition, until: deadline)
+    }
+
     public func signal() {
         sync.signal(condition: condition)
     }
@@ -49,29 +53,4 @@ extension Synchronizer.Blocking.Channel {
 extension Synchronizer.Blocking.Channel {
 
     public var counted: Counted { Counted(channel: self) }
-}
-
-extension Synchronizer.Blocking.Channel {
-
-    @available(*, deprecated, renamed: "counted.wait()")
-    public func waitTracked() {
-        counted.wait()
-    }
-
-    @available(*, deprecated, renamed: "counted.wait(timeout:)")
-    public func waitTracked(timeout: Swift.Duration) -> Bool {
-        counted.wait(timeout: timeout)
-    }
-
-    @available(*, deprecated, renamed: "counted.signal()")
-    @discardableResult
-    public func signalIfWaiters() -> Bool {
-        counted.signal()
-    }
-
-    @available(*, deprecated, renamed: "counted.broadcast()")
-    @discardableResult
-    public func broadcastIfWaiters() -> Bool {
-        counted.broadcast()
-    }
 }

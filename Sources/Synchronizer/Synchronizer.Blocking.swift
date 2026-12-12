@@ -66,6 +66,15 @@ extension Synchronizer.Blocking {
         conditions[slot(condition)].wait(mutex: mutex, timeout: timeout)
     }
 
+    public func wait(condition: Ordinal = .zero, until deadline: Clock.Continuous.Deadline) -> Bool {
+        guard let remaining = deadline.remaining(at: Clock.Continuous.now) else {
+            wait(condition: condition)
+            return true
+        }
+        guard remaining > .zero else { return false }
+        return wait(condition: condition, timeout: remaining)
+    }
+
     public func signal(condition: Ordinal = .zero) {
         conditions[slot(condition)].signal()
     }
@@ -110,54 +119,9 @@ extension Synchronizer.Blocking {
         broadcast(condition: Ordinal(UInt(index)))
     }
 
-    @available(*, deprecated, message: "rewrite: broadcast.all()")
-    public func broadcastAll() {
-        broadcast.all()
-    }
-
     @available(*, deprecated, message: "rewrite: Int(bitPattern: waiters(condition: Ordinal(UInt($0))))")
     @_disfavoredOverload
     public func waiters(condition: Int) -> Int {
         Int(bitPattern: waiters(condition: Ordinal(UInt(condition))))
-    }
-
-    @available(*, deprecated, message: "rewrite: counted.wait()")
-    public func waitTracked() {
-        counted.wait()
-    }
-
-    @available(*, deprecated, message: "rewrite: counted.wait(condition: Ordinal(UInt($0)))")
-    public func waitTracked(condition index: Int) {
-        counted.wait(condition: Ordinal(UInt(index)))
-    }
-
-    @available(*, deprecated, message: "rewrite: counted.wait(timeout: $0)")
-    public func waitTracked(timeout: Swift.Duration) -> Bool {
-        counted.wait(timeout: timeout)
-    }
-
-    @available(*, deprecated, message: "rewrite: counted.wait(condition: Ordinal(UInt($0)), timeout: $1)")
-    public func waitTracked(condition index: Int, timeout: Swift.Duration) -> Bool {
-        counted.wait(condition: Ordinal(UInt(index)), timeout: timeout)
-    }
-
-    @available(*, deprecated, message: "rewrite: counted.signal()")
-    public func signalIfWaiters() -> Bool {
-        counted.signal()
-    }
-
-    @available(*, deprecated, message: "rewrite: counted.signal(condition: Ordinal(UInt($0)))")
-    public func signalIfWaiters(condition index: Int) -> Bool {
-        counted.signal(condition: Ordinal(UInt(index)))
-    }
-
-    @available(*, deprecated, message: "rewrite: counted.broadcast()")
-    public func broadcastIfWaiters() -> Bool {
-        counted.broadcast()
-    }
-
-    @available(*, deprecated, message: "rewrite: counted.broadcast(condition: Ordinal(UInt($0)))")
-    public func broadcastIfWaiters(condition index: Int) -> Bool {
-        counted.broadcast(condition: Ordinal(UInt(index)))
     }
 }

@@ -21,6 +21,10 @@ extension Synchronizer.Blocking.Channel.Counted {
         channel.sync.counted.wait(condition: channel.condition, timeout: timeout)
     }
 
+    public func wait(until deadline: Clock.Continuous.Deadline) -> Bool {
+        channel.sync.counted.wait(condition: channel.condition, until: deadline)
+    }
+
     @discardableResult
     public func signal() -> Bool {
         channel.sync.counted.signal(condition: channel.condition)

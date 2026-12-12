@@ -67,6 +67,17 @@
         }
 
         @Test
+        func `Synchronizer.Blocking.wait(condition:until:)`() {
+            let sync = Synchronizer.Blocking<1>()
+            let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
+            Self.record("Synchronizer.Blocking.wait(condition:until:)", expected: 0) {
+                sync.lock()
+                Benchmark.consume(sync.wait(condition: .zero, until: deadline))
+                sync.unlock()
+            }
+        }
+
+        @Test
         func `Synchronizer.Blocking.signal(condition:)`() {
             let sync = Synchronizer.Blocking<1>()
             Self.record("Synchronizer.Blocking.signal(condition:)", expected: 0) {
@@ -137,6 +148,17 @@
         }
 
         @Test
+        func `Synchronizer.Blocking.Counted.wait(condition:until:)`() {
+            let sync = Synchronizer.Blocking<1>()
+            let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
+            Self.record("Synchronizer.Blocking.Counted.wait(condition:until:)", expected: 0) {
+                sync.lock()
+                Benchmark.consume(sync.counted.wait(condition: .zero, until: deadline))
+                sync.unlock()
+            }
+        }
+
+        @Test
         func `Synchronizer.Blocking.Counted.signal(condition:)`() {
             let sync = Synchronizer.Blocking<1>()
             Self.record("Synchronizer.Blocking.Counted.signal(condition:)", expected: 0) {
@@ -191,6 +213,17 @@
         }
 
         @Test
+        func `Synchronizer.Blocking.Channel.wait(until:)`() {
+            let sync = Synchronizer.Blocking<2>()
+            let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
+            Self.record("Synchronizer.Blocking.Channel.wait(until:)", expected: 0) {
+                sync.lock()
+                Benchmark.consume(sync.worker.wait(until: deadline))
+                sync.unlock()
+            }
+        }
+
+        @Test
         func `Synchronizer.Blocking.Channel.signal()`() {
             let sync = Synchronizer.Blocking<2>()
             Self.record("Synchronizer.Blocking.Channel.signal()", expected: 0) {
@@ -240,6 +273,17 @@
             Self.record("Synchronizer.Blocking.Channel.Counted.wait(timeout:)", expected: 0) {
                 sync.lock()
                 Benchmark.consume(sync.worker.counted.wait(timeout: .zero))
+                sync.unlock()
+            }
+        }
+
+        @Test
+        func `Synchronizer.Blocking.Channel.Counted.wait(until:)`() {
+            let sync = Synchronizer.Blocking<2>()
+            let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
+            Self.record("Synchronizer.Blocking.Channel.Counted.wait(until:)", expected: 0) {
+                sync.lock()
+                Benchmark.consume(sync.worker.counted.wait(until: deadline))
                 sync.unlock()
             }
         }

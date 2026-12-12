@@ -33,6 +33,15 @@ extension Synchronizer.Blocking.Counted {
         return sync.conditions[index].wait(mutex: sync.mutex, timeout: timeout)
     }
 
+    public func wait(condition: Ordinal = .zero, until deadline: Clock.Continuous.Deadline) -> Bool {
+        guard let remaining = deadline.remaining(at: Clock.Continuous.now) else {
+            wait(condition: condition)
+            return true
+        }
+        guard remaining > .zero else { return false }
+        return wait(condition: condition, timeout: remaining)
+    }
+
     @discardableResult
     public func signal(condition: Ordinal = .zero) -> Bool {
         let index = sync.slot(condition)
