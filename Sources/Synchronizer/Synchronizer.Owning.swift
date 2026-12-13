@@ -1,0 +1,91 @@
+extension Synchronizer {
+
+    public final class Owning<let N: Int, Value: ~Copyable> {
+        @usableFromInline
+        internal let mutex = Kernel.Thread.Mutex()
+
+        @usableFromInline
+        internal let conditions: InlineArray<N, Kernel.Thread.Condition>
+
+        @usableFromInline
+        internal var value: Value
+
+        public init(_ value: consuming Value) {
+            precondition(N >= 1, "Synchronizer.Owning requires at least 1 condition variable")
+            self.conditions = InlineArray { _ in Kernel.Thread.Condition() }
+            self.value = value
+        }
+    }
+}
+
+// swift-linter:disable:next unconditional unchecked sendable
+// REASON: N is an integer generic parameter, a value, not a type; Value, the one stored type parameter, is constrained to Sendable.
+// swift-linter:disable:next unchecked sendable without reason
+// REASON: mutex guards value, the one mutable field: each read and write of it happens inside a body that synchronize or wait calls between mutex.lock() and mutex.unlock(). A wait gives the mutex up only between two calls of its body, when no access to value is open, and holds it again before the next call. mutex and conditions are let.
+extension Synchronizer.Owning: @unchecked Sendable where Value: Sendable & ~Copyable {}
+
+extension Synchronizer.Owning where Value: ~Copyable {
+
+    @usableFromInline
+    internal func slot(_ condition: Ordinal) -> Int {
+        let index = Int(bitPattern: condition)
+        precondition(index >= 0 && index < N, "Condition index \(index) out of bounds (0..<\(N))")
+        return index
+    }
+}
+
+extension Synchronizer.Owning where Value: ~Copyable {
+
+    @inlinable
+    public func synchronize<R: ~Copyable, E: Swift.Error>(
+        _ body: (inout Value) throws(E) -> R
+    ) throws(E) -> R {
+        mutex.lock()
+        defer { mutex.unlock() }
+        return try body(&value)
+    }
+
+    public func wait<R, E: Swift.Error>(
+        condition: Ordinal = .zero,
+        _ body: (inout Value) throws(E) -> R?
+    ) throws(E) -> R {
+        let index = slot(condition)
+        mutex.lock()
+        defer { mutex.unlock() }
+        while true {
+            if let result = try body(&value) {
+                return result
+            }
+            conditions[index].wait(mutex: mutex)
+        }
+    }
+
+    public func wait<R, E: Swift.Error>(
+        condition: Ordinal = .zero,
+        until deadline: Clock.Continuous.Deadline,
+        _ body: (inout Value) throws(E) -> R?
+    ) throws(E) -> R? {
+        let index = slot(condition)
+        mutex.lock()
+        defer { mutex.unlock() }
+        while true {
+            if let result = try body(&value) {
+                return result
+            }
+            guard let remaining = deadline.remaining(at: Clock.Continuous.now) else {
+                conditions[index].wait(mutex: mutex)
+                continue
+            }
+            guard remaining > .zero else { return nil }
+            _ = conditions[index].wait(mutex: mutex, timeout: remaining)
+        }
+    }
+
+    public func signal(condition: Ordinal = .zero) {
+        conditions[slot(condition)].signal()
+    }
+
+    public func broadcast(condition: Ordinal = .zero) {
+        conditions[slot(condition)].broadcast()
+    }
+}
