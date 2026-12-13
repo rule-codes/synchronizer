@@ -327,7 +327,7 @@
         }
     }
 
-    private func waking<let N: Int>(_ sync: Synchronizer.Blocking<N>, _ body: () -> Void) throws {
+    private func waking<let N: Int>(_ sync: Synchronizer.Blocking<N>, _ body: () -> Void) throws(Kernel.Thread.Error) {
         let stop = Atomic<Bool>(false)
         let handle = try Kernel.Thread.spawn {
             while !stop.load(ordering: .acquiring) {

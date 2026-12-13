@@ -37,6 +37,3 @@ extension Synchronizer.Erased {
         return try result.get()
     }
 }
-
-@available(*, deprecated, renamed: "Synchronizer.Erased")
-public typealias Synchronize = Synchronizer.Erased

@@ -92,36 +92,3 @@ extension Synchronizer.Blocking {
 
     public var counted: Counted { Counted(sync: self) }
 }
-
-extension Synchronizer.Blocking {
-
-    @available(*, deprecated, message: "rewrite: wait(condition: Ordinal(UInt($0)))")
-    @_disfavoredOverload
-    public func wait(condition index: Int) {
-        wait(condition: Ordinal(UInt(index)))
-    }
-
-    @available(*, deprecated, message: "rewrite: wait(condition: Ordinal(UInt($0)), timeout: $1)")
-    @_disfavoredOverload
-    public func wait(condition index: Int, timeout: Swift.Duration) -> Bool {
-        wait(condition: Ordinal(UInt(index)), timeout: timeout)
-    }
-
-    @available(*, deprecated, message: "rewrite: signal(condition: Ordinal(UInt($0)))")
-    @_disfavoredOverload
-    public func signal(condition index: Int) {
-        signal(condition: Ordinal(UInt(index)))
-    }
-
-    @available(*, deprecated, message: "rewrite: broadcast(condition: Ordinal(UInt($0)))")
-    @_disfavoredOverload
-    public func broadcast(condition index: Int) {
-        broadcast(condition: Ordinal(UInt(index)))
-    }
-
-    @available(*, deprecated, message: "rewrite: Int(bitPattern: waiters(condition: Ordinal(UInt($0))))")
-    @_disfavoredOverload
-    public func waiters(condition: Int) -> Int {
-        Int(bitPattern: waiters(condition: Ordinal(UInt(condition))))
-    }
-}
