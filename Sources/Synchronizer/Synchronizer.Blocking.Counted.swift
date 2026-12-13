@@ -1,6 +1,8 @@
 extension Synchronizer.Blocking {
 
     public struct Counted: Sendable {
+        // swift-linter:disable:next lock without reason
+        // REASON: not a second lock: this is a view of the Synchronizer.Blocking it was made from, the lock primitive itself, and holds only that reference to name its counted waits.
         @usableFromInline
         internal let sync: Synchronizer.Blocking<N>
 

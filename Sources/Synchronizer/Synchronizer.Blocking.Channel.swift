@@ -9,6 +9,8 @@ extension Synchronizer.Blocking where N == 2 {
     }
 
     public struct Channel: Sendable {
+        // swift-linter:disable:next lock without reason
+        // REASON: not a second lock: this is a view of the Synchronizer.Blocking it was made from, the lock primitive itself, and holds only that reference with the one condition it names.
         @usableFromInline
         internal let sync: Synchronizer.Blocking<2>
 
