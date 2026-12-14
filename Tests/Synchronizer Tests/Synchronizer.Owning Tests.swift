@@ -95,12 +95,12 @@ extension `Synchronizer.Owning Tests`.Integration {
         let sync = Synchronizer.Owning<1, _>(0)
         let rounds = 10_000
 
-        let first = try Kernel.Thread.spawn {
+        let first = try POSIX.Kernel.Thread.spawn {
             for _ in 0..<rounds {
                 sync.synchronize { (state: inout Int) in state += 1 }
             }
         }
-        let second = try Kernel.Thread.spawn {
+        let second = try POSIX.Kernel.Thread.spawn {
             for _ in 0..<rounds {
                 sync.synchronize { (state: inout Int) in state += 1 }
             }
@@ -124,7 +124,7 @@ extension `Synchronizer.Owning Tests`.Integration {
         let sync = Synchronizer.Owning<1, _>(State())
         let calls = Atomic<Int>(0)
 
-        let waiter = try Kernel.Thread.spawn {
+        let waiter = try POSIX.Kernel.Thread.spawn {
             sync.wait { (state: inout State) -> Void? in
                 calls.wrappingAdd(1, ordering: .relaxed)
                 if !state.waiting {
@@ -158,7 +158,7 @@ extension `Synchronizer.Owning Tests`.Integration {
 
         let sync = Synchronizer.Owning<2, _>(State())
 
-        let first = try Kernel.Thread.spawn {
+        let first = try POSIX.Kernel.Thread.spawn {
             sync.wait(condition: Ordinal(UInt(0))) { (state: inout State) -> Void? in
                 state.ready |= 1
                 sync.broadcast(condition: Ordinal(UInt(1)))
@@ -204,7 +204,7 @@ extension `Synchronizer.Owning Tests`.Integration {
         let sync = Synchronizer.Owning<1, _>(State())
         let deadline = Clock.Continuous.Deadline.after(.seconds(60), from: Clock.Continuous.now)
 
-        let writer = try Kernel.Thread.spawn {
+        let writer = try POSIX.Kernel.Thread.spawn {
             sync.wait { (state: inout State) -> Void? in
                 guard state.waiting else {
                     return nil
