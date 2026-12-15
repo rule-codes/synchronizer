@@ -95,7 +95,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let waiterReady = Atomic<Bool>(false)
         let shouldWake = Atomic<Bool>(false)
 
-        let handle = try POSIX.Kernel.Thread.spawn {
+        let handle = try Kernel.Thread.spawn {
             sync.lock()
             waiterReady.store(true, ordering: .releasing)
             while !shouldWake.load(ordering: .acquiring) {
@@ -126,7 +126,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let sync = Synchronizer.Blocking<1>()
         let threadDone = Atomic<Bool>(false)
 
-        let handle = try POSIX.Kernel.Thread.spawn {
+        let handle = try Kernel.Thread.spawn {
             sync.lock()
             _ = sync.counted.wait(condition: .zero, timeout: .milliseconds(10))
             sync.unlock()
@@ -149,7 +149,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let waiterReady = Atomic<Bool>(false)
         let waiterWoken = Atomic<Bool>(false)
 
-        let handle = try POSIX.Kernel.Thread.spawn {
+        let handle = try Kernel.Thread.spawn {
             sync.lock()
             waiterReady.store(true, ordering: .releasing)
             sync.counted.wait(condition: .zero)
@@ -179,21 +179,21 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let waitersWoken = Atomic<Int>(0)
         let numWaiters = 3
 
-        let handle1 = try POSIX.Kernel.Thread.spawn {
+        let handle1 = try Kernel.Thread.spawn {
             sync.lock()
             waitersReady.wrappingAdd(1, ordering: .releasing)
             sync.counted.wait(condition: .zero)
             waitersWoken.wrappingAdd(1, ordering: .releasing)
             sync.unlock()
         }
-        let handle2 = try POSIX.Kernel.Thread.spawn {
+        let handle2 = try Kernel.Thread.spawn {
             sync.lock()
             waitersReady.wrappingAdd(1, ordering: .releasing)
             sync.counted.wait(condition: .zero)
             waitersWoken.wrappingAdd(1, ordering: .releasing)
             sync.unlock()
         }
-        let handle3 = try POSIX.Kernel.Thread.spawn {
+        let handle3 = try Kernel.Thread.spawn {
             sync.lock()
             waitersReady.wrappingAdd(1, ordering: .releasing)
             sync.counted.wait(condition: .zero)
@@ -225,7 +225,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let sync = Synchronizer.Blocking<1>()
         let timedOut = Atomic<Bool>(false)
 
-        let handle = try POSIX.Kernel.Thread.spawn {
+        let handle = try Kernel.Thread.spawn {
             sync.lock()
             let result = sync.counted.wait(condition: .zero, timeout: .milliseconds(10))
             timedOut.store(!result, ordering: .releasing)
@@ -248,7 +248,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let trackedReady = Atomic<Bool>(false)
         let trackedWoken = Atomic<Bool>(false)
 
-        let handle = try POSIX.Kernel.Thread.spawn {
+        let handle = try Kernel.Thread.spawn {
             sync.lock()
             trackedReady.store(true, ordering: .releasing)
             sync.counted.wait(condition: .zero)
@@ -276,7 +276,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let waiterReady = Atomic<Bool>(false)
         let waiterWoken = Atomic<Bool>(false)
 
-        let handle = try POSIX.Kernel.Thread.spawn {
+        let handle = try Kernel.Thread.spawn {
             sync.lock()
             waiterReady.store(true, ordering: .releasing)
             sync.worker.counted.wait()
@@ -333,7 +333,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let waiterReady = Atomic<Bool>(false)
         let deadline = Clock.Continuous.Deadline.after(.milliseconds(500), from: Clock.Continuous.now)
 
-        let handle = try POSIX.Kernel.Thread.spawn {
+        let handle = try Kernel.Thread.spawn {
             sync.lock()
             waiterReady.store(true, ordering: .releasing)
             sync.unlock()

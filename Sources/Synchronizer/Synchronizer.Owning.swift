@@ -4,19 +4,19 @@ extension Synchronizer {
         // swift-linter:disable:next lock without reason
         // REASON: this type is the fleet's blocking lock primitive that owns its value: a thread parks on a condition, which only a kernel mutex can release and take back as one step; Mutex has no condition to wait on.
         @usableFromInline
-        internal let mutex = POSIX.Kernel.Thread.Mutex()
+        internal let mutex = Kernel.Thread.Mutex()
 
         // swift-linter:disable:next lock without reason
         // REASON: these are the condition variables the primitive exists for: a thread blocks on one until another thread signals it; an actor or an atomic cannot park a thread.
         @usableFromInline
-        internal let conditions: InlineArray<N, POSIX.Kernel.Thread.Condition>
+        internal let conditions: InlineArray<N, Kernel.Thread.Condition>
 
         @usableFromInline
         internal var value: Value
 
         public init(_ value: consuming Value) {
             precondition(N >= 1, "Synchronizer.Owning requires at least 1 condition variable")
-            self.conditions = InlineArray { _ in POSIX.Kernel.Thread.Condition() }
+            self.conditions = InlineArray { _ in Kernel.Thread.Condition() }
             self.value = value
         }
     }
