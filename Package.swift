@@ -28,7 +28,7 @@ let package = Package(
             name: "Synchronizer Tests",
             dependencies: [
                 .target(name: "Synchronizer"),
-                .product(name: "Kernel Test Support", package: "kernel"),
+                .product(name: "Kernel Thread", package: "kernel"),
             ]
         ),
     ],

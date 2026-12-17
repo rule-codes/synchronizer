@@ -1,5 +1,6 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
+    import Kernel_Thread
     import Synchronization
     import Synchronizer
     import Testing
