@@ -67,21 +67,25 @@ extension Synchronizer.Owning where Value: ~Copyable {
     public func wait<R, E: Swift.Error>(
         condition: Ordinal = .zero,
         until deadline: Clock.Continuous.Deadline,
-        _ body: (inout Value) throws(E) -> R?
+        _ body: (inout Value, _ expired: Bool) throws(E) -> R?
     ) throws(E) -> R? {
         let index = slot(condition)
         mutex.lock()
         defer { mutex.unlock() }
         while true {
-            if let result = try body(&value) {
+            let remaining = deadline.remaining(at: Clock.Continuous.now)
+            let expired = remaining.map { $0 <= .zero } ?? false
+            if let result = try body(&value, expired) {
                 return result
             }
-            guard let remaining = deadline.remaining(at: Clock.Continuous.now) else {
-                conditions[index].wait(mutex: mutex)
-                continue
+            if expired {
+                return nil
             }
-            guard remaining > .zero else { return nil }
-            _ = conditions[index].wait(mutex: mutex, timeout: remaining)
+            if let remaining {
+                _ = conditions[index].wait(mutex: mutex, timeout: remaining)
+            } else {
+                conditions[index].wait(mutex: mutex)
+            }
         }
     }
 

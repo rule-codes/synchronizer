@@ -3,7 +3,7 @@ import Synchronization
 import Synchronizer
 import Testing
 
-@Suite
+@Suite(.timeLimit(.minutes(1)))
 struct `Synchronizer.Owning Tests` {}
 
 extension `Synchronizer.Owning Tests` {
@@ -68,11 +68,14 @@ extension `Synchronizer.Owning Tests`.Unit {
     func `wait until a passed deadline calls its body once and returns nil`() {
         let sync = Synchronizer.Owning<2, _>(0)
         let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
-        let result = sync.wait(condition: Ordinal(UInt(1)), until: deadline) { (calls: inout Int) -> Int? in
+        var told = false
+        let result = sync.wait(condition: Ordinal(UInt(1)), until: deadline) { (calls: inout Int, expired: Bool) -> Int? in
             calls += 1
+            told = expired
             return nil
         }
         #expect(result == nil)
+        #expect(told)
         #expect(sync.synchronize { (calls: inout Int) -> Int in calls } == 1)
     }
 
@@ -80,8 +83,39 @@ extension `Synchronizer.Owning Tests`.Unit {
     func `wait until a passed deadline still returns a result that is ready`() {
         let sync = Synchronizer.Owning<1, _>(5)
         let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
-        let result = sync.wait(until: deadline) { (state: inout Int) -> Int? in state }
+        let result = sync.wait(until: deadline) { (state: inout Int, _: Bool) -> Int? in state }
         #expect(result == 5)
+    }
+
+    @Test
+    func `a waiter that counts itself gets a last call at its deadline and leaves no count`() {
+        struct State: Sendable {
+            var waiters = 0
+            var lastCalls = 0
+        }
+
+        let sync = Synchronizer.Owning<1, _>(State())
+        let deadline = Clock.Continuous.Deadline.after(.milliseconds(20), from: Clock.Continuous.now)
+        var waiting = false
+
+        let result = sync.wait(until: deadline) { (state: inout State, expired: Bool) -> Int? in
+            if waiting {
+                state.waiters -= 1
+                waiting = false
+            }
+            if expired {
+                state.lastCalls += 1
+                return nil
+            }
+            state.waiters += 1
+            waiting = true
+            return nil
+        }
+
+        let state = sync.synchronize { (state: inout State) -> State in state }
+        #expect(result == nil)
+        #expect(state.lastCalls == 1)
+        #expect(state.waiters == 0)
     }
 }
 
@@ -185,7 +219,7 @@ extension `Synchronizer.Owning Tests`.Integration {
         let sync = Synchronizer.Owning<1, _>(0)
         let deadline = Clock.Continuous.Deadline.after(.milliseconds(20), from: Clock.Continuous.now)
 
-        let result = sync.wait(until: deadline) { (calls: inout Int) -> Int? in
+        let result = sync.wait(until: deadline) { (calls: inout Int, _: Bool) -> Int? in
             calls += 1
             return nil
         }
@@ -216,7 +250,7 @@ extension `Synchronizer.Owning Tests`.Integration {
             }
         }
 
-        let result = sync.wait(until: deadline) { (state: inout State) -> Int? in
+        let result = sync.wait(until: deadline) { (state: inout State, _: Bool) -> Int? in
             if !state.waiting {
                 state.waiting = true
                 sync.broadcast()
