@@ -1,7 +1,6 @@
 extension Synchronizer {
 
-    // swift-linter:disable:next unchecked sendable without reason
-    // REASON: the one stored closure calls only the wrapped synchronizer's synchronize(_:), whose job is to be called from several threads at once, and the source is taken sending, so no other reference to it is left.
+    // SAFETY: the one stored closure calls only the wrapped synchronizer's synchronize(_:), whose job is to be called from several threads at once, and the source is taken sending, so no other reference to it is left.
     public struct Erased: Synchronizer.`Protocol`, @unchecked Sendable {
         @usableFromInline
         internal let _runSynced: (() -> Void) -> Void

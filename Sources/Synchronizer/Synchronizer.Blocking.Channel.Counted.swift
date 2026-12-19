@@ -1,8 +1,7 @@
 extension Synchronizer.Blocking.Channel {
 
     public struct Counted: Sendable {
-        // swift-linter:disable:next lock without reason
-        // REASON: not a second lock: this is a view of a channel of the Synchronizer.Blocking it was made from, the lock primitive itself, and holds only that channel to name its counted waits.
+        // SAFETY: not a second lock: this is a view of a channel of the Synchronizer.Blocking it was made from, the lock primitive itself, and holds only that channel to name its counted waits.
         @usableFromInline
         internal let channel: Synchronizer.Blocking<2>.Channel
 

@@ -1,13 +1,11 @@
 extension Synchronizer {
 
     public final class Owning<let N: Int, Value: ~Copyable> {
-        // swift-linter:disable:next lock without reason
-        // REASON: this type is the fleet's blocking lock primitive that owns its value: a thread parks on a condition, which only a kernel mutex can release and take back as one step; Mutex has no condition to wait on.
+        // SAFETY: this type is the fleet's blocking lock primitive that owns its value: a thread parks on a condition, which only a kernel mutex can release and take back as one step; Mutex has no condition to wait on.
         @usableFromInline
         internal let mutex = Kernel.Thread.Mutex()
 
-        // swift-linter:disable:next lock without reason
-        // REASON: these are the condition variables the primitive exists for: a thread blocks on one until another thread signals it; an actor or an atomic cannot park a thread.
+        // SAFETY: these are the condition variables the primitive exists for: a thread blocks on one until another thread signals it; an actor or an atomic cannot park a thread.
         @usableFromInline
         internal let conditions: InlineArray<N, Kernel.Thread.Condition>
 
@@ -24,8 +22,7 @@ extension Synchronizer {
 
 // swift-linter:disable:next unconditional unchecked sendable
 // REASON: N is an integer generic parameter, a value, not a type; Value, the one stored type parameter, is constrained to Sendable.
-// swift-linter:disable:next unchecked sendable without reason
-// REASON: mutex guards value, the one mutable field: each read and write of it happens inside a body that synchronize or wait calls between mutex.lock() and mutex.unlock(). A wait gives the mutex up only between two calls of its body, when no access to value is open, and holds it again before the next call. mutex and conditions are let.
+// SAFETY: mutex guards value, the one mutable field: each read and write of it happens inside a body that synchronize or wait calls between mutex.lock() and mutex.unlock(). A wait gives the mutex up only between two calls of its body, when no access to value is open, and holds it again before the next call. mutex and conditions are let.
 extension Synchronizer.Owning: @unchecked Sendable where Value: Sendable & ~Copyable {}
 
 extension Synchronizer.Owning where Value: ~Copyable {
