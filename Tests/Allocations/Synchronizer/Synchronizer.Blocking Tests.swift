@@ -45,7 +45,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Synchronizer.Blocking.wait(condition:)`() throws {
             let sync = Synchronizer.Blocking<1>()
             try waking(sync) {
@@ -57,7 +57,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Synchronizer.Blocking.wait(condition:timeout:)`() {
             let sync = Synchronizer.Blocking<1>()
             Self.record("Synchronizer.Blocking.wait(condition:timeout:)", expected: 0) {
@@ -67,7 +67,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Synchronizer.Blocking.wait(condition:until:)`() {
             let sync = Synchronizer.Blocking<1>()
             let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
@@ -126,7 +126,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Synchronizer.Blocking.Counted.wait(condition:)`() throws {
             let sync = Synchronizer.Blocking<1>()
             try waking(sync) {
@@ -138,7 +138,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Synchronizer.Blocking.Counted.wait(condition:timeout:)`() {
             let sync = Synchronizer.Blocking<1>()
             Self.record("Synchronizer.Blocking.Counted.wait(condition:timeout:)", expected: 0) {
@@ -148,7 +148,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Synchronizer.Blocking.Counted.wait(condition:until:)`() {
             let sync = Synchronizer.Blocking<1>()
             let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
@@ -191,7 +191,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Synchronizer.Blocking.Channel.wait()`() throws {
             let sync = Synchronizer.Blocking<2>()
             try waking(sync) {
@@ -203,7 +203,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Synchronizer.Blocking.Channel.wait(timeout:)`() {
             let sync = Synchronizer.Blocking<2>()
             Self.record("Synchronizer.Blocking.Channel.wait(timeout:)", expected: 0) {
@@ -213,7 +213,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Synchronizer.Blocking.Channel.wait(until:)`() {
             let sync = Synchronizer.Blocking<2>()
             let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
@@ -256,7 +256,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Synchronizer.Blocking.Channel.Counted.wait()`() throws {
             let sync = Synchronizer.Blocking<2>()
             try waking(sync) {
@@ -268,7 +268,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Synchronizer.Blocking.Channel.Counted.wait(timeout:)`() {
             let sync = Synchronizer.Blocking<2>()
             Self.record("Synchronizer.Blocking.Channel.Counted.wait(timeout:)", expected: 0) {
@@ -278,7 +278,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Synchronizer.Blocking.Channel.Counted.wait(until:)`() {
             let sync = Synchronizer.Blocking<2>()
             let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)

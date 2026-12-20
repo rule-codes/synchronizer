@@ -90,7 +90,7 @@ private func smallSleep(milliseconds: UInt32) {
 }
 
 extension `Synchronizer.Blocking Tests`.Integration {
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `waitTracked increments waiters`() throws {
         let sync = Synchronizer.Blocking<1>()
         let waiterReady = Atomic<Bool>(false)
@@ -122,7 +122,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(count == 1)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `waitTracked decrements waiters after wakeup`() throws {
         let sync = Synchronizer.Blocking<1>()
         let threadDone = Atomic<Bool>(false)
@@ -144,7 +144,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(threadDone.load(ordering: .acquiring) == true)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `signalIfWaiters returns true and wakes one waiter`() throws {
         let sync = Synchronizer.Blocking<1>()
         let waiterReady = Atomic<Bool>(false)
@@ -173,7 +173,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(waiterWoken.load(ordering: .acquiring) == true)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `broadcastIfWaiters returns true and wakes all waiters`() throws {
         let sync = Synchronizer.Blocking<1>()
         let waitersReady = Atomic<Int>(0)
@@ -221,7 +221,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(waitersWoken.load(ordering: .acquiring) == numWaiters)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `timeout waitTracked still decrements count`() throws {
         let sync = Synchronizer.Blocking<1>()
         let timedOut = Atomic<Bool>(false)
@@ -243,7 +243,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(timedOut.load(ordering: .acquiring) == true)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `mixed wait and waitTracked - broadcast still wakes tracked waiters`() throws {
         let sync = Synchronizer.Blocking<1>()
         let trackedReady = Atomic<Bool>(false)
@@ -271,7 +271,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(trackedWoken.load(ordering: .acquiring) == true)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `Dual Channel waitTracked works`() throws {
         let sync = Synchronizer.Blocking<2>()
         let waiterReady = Atomic<Bool>(false)
@@ -328,7 +328,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 }
 
 extension `Synchronizer.Blocking Tests`.Integration {
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `an early wake keeps the same deadline`() throws {
         let sync = Synchronizer.Blocking<1>()
         let waiterReady = Atomic<Bool>(false)
@@ -367,7 +367,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(deadline.instant.map { expiredAt.offset - $0.offset < .milliseconds(200) } == true)
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `a passed deadline returns false at once`() {
         let sync = Synchronizer.Blocking<2>()
         let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
@@ -380,7 +380,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         sync.unlock()
     }
 
-    @Test
+    @Test(.timeLimit(.minutes(1)))
     func `counted wait until a deadline counts the waiter and times out`() throws {
         let sync = Synchronizer.Blocking<2>()
         let deadline = Clock.Continuous.Deadline.after(.milliseconds(10), from: Clock.Continuous.now)
