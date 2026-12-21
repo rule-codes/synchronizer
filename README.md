@@ -1,11 +1,39 @@
 # synchronizer
 
-Use this package when threads share state behind one lock and need to block until another thread signals, on one or more separate conditions. Start from `Synchronizer.Blocking<N>`, which pairs a mutex with N condition variables. Write code against `Synchronizer.Protocol` when it should accept any synchronizer, wrap one in `Synchronizer.Erased` to store it without its concrete type, and conform to `Synchronizable` to expose the synchronizer a type owns. If you want a barrier, gate or counting semaphore rather than raw waits and signals, use thread, which builds them on `Synchronizer.Blocking<N>`.
+Use this package when threads share state behind one lock and need to block until another thread signals, on one or more separate conditions.
 
-## Laws
+Class: composition.
 
-- All N conditions of a `Synchronizer.Blocking<N>` share its single mutex. `Synchronizer.Blocking.synchronize(_:)` holds that mutex for the body. A wait releases it while blocked and holds it again when it returns.
-- A timed wait returns false when the timeout passed before a signal.
-- Waiter counts only include threads in `Synchronizer.Blocking.counted.wait(condition:)`. A thread in a plain wait is not counted, so `counted.signal(condition:)` and `counted.broadcast(condition:)` do nothing and return false when only plain waiters are blocked. A counted waiter leaves the count when it returns, also after a timeout. A condition is an `Ordinal` below N; any other traps.
-- On `Synchronizer.Blocking<2>`, `worker` is condition 0 and `deadline` is condition 1. `Synchronizer.Blocking.broadcast.all()` wakes every waiter on every condition, on any N.
-- Copies of a `Synchronizer.Erased` share the synchronizer they wrap, and a body run through them throws its own error unchanged.
+Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence), from €1,000 a year.
+
+## Install
+
+- `.package(url: "https://github.com/rule-codes/synchronizer", branch: "main")`
+- `.product(name: "Synchronizer", package: "synchronizer")`
+
+## Products
+
+- `Synchronizer` (library)
+
+## Platforms
+
+- macOS 27
+- iOS 27
+- tvOS 27
+- watchOS 27
+- visionOS 27
+
+## Interface
+
+### Synchronizer
+
+- `Synchronizable` (protocol)
+- `Synchronizer` (enum)
+- `Synchronizer.Blocking` (class)
+- `Synchronizer.Blocking.Broadcast` (struct)
+- `Synchronizer.Blocking.Channel` (struct)
+- `Synchronizer.Blocking.Channel.Counted` (struct)
+- `Synchronizer.Blocking.Counted` (struct)
+- `Synchronizer.Erased` (struct)
+- `Synchronizer.Owning` (class)
+- `Synchronizer.Protocol` (protocol)
