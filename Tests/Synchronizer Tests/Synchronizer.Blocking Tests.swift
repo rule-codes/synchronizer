@@ -24,6 +24,7 @@ extension `Synchronizer.Blocking Tests` {
 extension `Synchronizer.Blocking Tests`.Unit {
     @Test
     func `waiters starts at zero`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         sync.lock()
         #expect(sync.waiters(condition: .zero) == 0)
@@ -32,6 +33,7 @@ extension `Synchronizer.Blocking Tests`.Unit {
 
     @Test
     func `signalIfWaiters returns false when no waiters`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         sync.lock()
         let result = sync.counted.signal(condition: .zero)
@@ -41,6 +43,7 @@ extension `Synchronizer.Blocking Tests`.Unit {
 
     @Test
     func `broadcastIfWaiters returns false when no waiters`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         sync.lock()
         let result = sync.counted.broadcast(condition: .zero)
@@ -50,6 +53,7 @@ extension `Synchronizer.Blocking Tests`.Unit {
 
     @Test
     func `Dual Channel waiters starts at zero`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
         sync.lock()
         #expect(sync.worker.waiters == 0)
@@ -59,6 +63,7 @@ extension `Synchronizer.Blocking Tests`.Unit {
 
     @Test
     func `Dual Channel signalIfWaiters returns false when empty`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
         sync.lock()
         #expect(sync.worker.counted.signal() == false)
@@ -68,6 +73,7 @@ extension `Synchronizer.Blocking Tests`.Unit {
 
     @Test
     func `Dual Channel broadcastIfWaiters returns false when empty`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
         sync.lock()
         #expect(sync.worker.counted.broadcast() == false)
@@ -92,6 +98,7 @@ private func smallSleep(milliseconds: UInt32) {
 extension `Synchronizer.Blocking Tests`.Integration {
     @Test(.timeLimit(.minutes(1)))
     func `waitTracked increments waiters`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         let waiterReady = Atomic<Bool>(false)
         let shouldWake = Atomic<Bool>(false)
@@ -124,6 +131,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
     @Test(.timeLimit(.minutes(1)))
     func `waitTracked decrements waiters after wakeup`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         let threadDone = Atomic<Bool>(false)
 
@@ -146,6 +154,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
     @Test(.timeLimit(.minutes(1)))
     func `signalIfWaiters returns true and wakes one waiter`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         let waiterReady = Atomic<Bool>(false)
         let waiterWoken = Atomic<Bool>(false)
@@ -175,6 +184,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
     @Test(.timeLimit(.minutes(1)))
     func `broadcastIfWaiters returns true and wakes all waiters`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         let waitersReady = Atomic<Int>(0)
         let waitersWoken = Atomic<Int>(0)
@@ -223,6 +233,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
     @Test(.timeLimit(.minutes(1)))
     func `timeout waitTracked still decrements count`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         let timedOut = Atomic<Bool>(false)
 
@@ -245,6 +256,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
     @Test(.timeLimit(.minutes(1)))
     func `mixed wait and waitTracked - broadcast still wakes tracked waiters`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         let trackedReady = Atomic<Bool>(false)
         let trackedWoken = Atomic<Bool>(false)
@@ -273,6 +285,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
     @Test(.timeLimit(.minutes(1)))
     func `Dual Channel waitTracked works`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
         let waiterReady = Atomic<Bool>(false)
         let waiterWoken = Atomic<Bool>(false)
@@ -304,6 +317,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
     @Test
     func `synchronize executes body under lock`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         let result = sync.synchronize { 42 }
         #expect(result == 42)
@@ -315,6 +329,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
             case fault
         }
 
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         do throws(SyncTestError) {
             let _ = try sync.synchronize { () throws(SyncTestError) -> Int in
@@ -330,6 +345,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 extension `Synchronizer.Blocking Tests`.Integration {
     @Test(.timeLimit(.minutes(1)))
     func `an early wake keeps the same deadline`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         let waiterReady = Atomic<Bool>(false)
         let deadline = Clock.Continuous.Deadline.after(.milliseconds(500), from: Clock.Continuous.now)
@@ -369,6 +385,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
     @Test(.timeLimit(.minutes(1)))
     func `a passed deadline returns false at once`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
         let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
         sync.lock()
@@ -382,6 +399,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
     @Test(.timeLimit(.minutes(1)))
     func `counted wait until a deadline counts the waiter and times out`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
         let deadline = Clock.Continuous.Deadline.after(.milliseconds(10), from: Clock.Continuous.now)
         sync.lock()

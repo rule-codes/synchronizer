@@ -14,6 +14,7 @@ extension `Synchronizer.Owning Tests` {
 extension `Synchronizer.Owning Tests`.Unit {
     @Test
     func `synchronize changes the state and returns the result of its body`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(41)
         let seen = sync.synchronize { (state: inout Int) -> Int in
             state += 1
@@ -29,6 +30,7 @@ extension `Synchronizer.Owning Tests`.Unit {
             case fault
         }
 
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(0)
         do throws(Fault) {
             try sync.synchronize { (state: inout Int) throws(Fault) in
@@ -48,6 +50,7 @@ extension `Synchronizer.Owning Tests`.Unit {
             var uses: Int
         }
 
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(Token(uses: 0))
         sync.synchronize { (token: inout Token) in token.uses += 1 }
         #expect(sync.synchronize { (token: inout Token) -> Int in token.uses } == 1)
@@ -55,6 +58,7 @@ extension `Synchronizer.Owning Tests`.Unit {
 
     @Test
     func `wait returns at once when its body has a result`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(3)
         let taken = sync.wait { (state: inout Int) -> Int? in
             guard state > 0 else { return nil }
@@ -66,6 +70,7 @@ extension `Synchronizer.Owning Tests`.Unit {
 
     @Test
     func `wait until a passed deadline calls its body once and returns nil`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<2, _>(0)
         let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
         var told = false
@@ -81,6 +86,7 @@ extension `Synchronizer.Owning Tests`.Unit {
 
     @Test
     func `wait until a passed deadline still returns a result that is ready`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(5)
         let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
         let result = sync.wait(until: deadline) { (state: inout Int, _: Bool) -> Int? in state }
@@ -94,6 +100,7 @@ extension `Synchronizer.Owning Tests`.Unit {
             var lastCalls = 0
         }
 
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(State())
         let deadline = Clock.Continuous.Deadline.after(.milliseconds(20), from: Clock.Continuous.now)
         var waiting = false
@@ -127,6 +134,7 @@ extension `Synchronizer.Owning Tests` {
 extension `Synchronizer.Owning Tests`.Integration {
     @Test
     func `increments from several threads are all kept`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(0)
         let rounds = 10_000
 
@@ -156,6 +164,7 @@ extension `Synchronizer.Owning Tests`.Integration {
             var open = false
         }
 
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(State())
         let calls = Atomic<Int>(0)
 
@@ -191,6 +200,7 @@ extension `Synchronizer.Owning Tests`.Integration {
             var first = false
         }
 
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<2, _>(State())
 
         let first = try Kernel.Thread.spawn {
@@ -216,6 +226,7 @@ extension `Synchronizer.Owning Tests`.Integration {
 
     @Test
     func `a wait without a change ends at its deadline`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(0)
         let deadline = Clock.Continuous.Deadline.after(.milliseconds(20), from: Clock.Continuous.now)
 
@@ -236,6 +247,7 @@ extension `Synchronizer.Owning Tests`.Integration {
             var value: Int?
         }
 
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(State())
         let deadline = Clock.Continuous.Deadline.after(.seconds(60), from: Clock.Continuous.now)
 

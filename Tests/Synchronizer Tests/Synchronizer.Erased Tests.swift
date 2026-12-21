@@ -17,7 +17,9 @@ extension `Synchronizer.Erased Tests`.Test {
 extension `Synchronizer.Erased Tests`.Test.`Type Erasure` {
     @Test
     func `wraps Synchronizer.Blocking via default init`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let source = Synchronizer.Blocking<1>()
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let witness = Synchronizer.Erased(source)
         let result = witness.synchronize { 42 }
         #expect(result == 42)
@@ -25,7 +27,9 @@ extension `Synchronizer.Erased Tests`.Test.`Type Erasure` {
 
     @Test
     func `wraps Synchronizer.Blocking<2> via default init`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let source = Synchronizer.Blocking<2>()
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let witness = Synchronizer.Erased(source)
         let result: Int = witness.synchronize { 7 }
         #expect(result == 7)
@@ -33,7 +37,9 @@ extension `Synchronizer.Erased Tests`.Test.`Type Erasure` {
 
     @Test
     func `witness copy shares captured source`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let source = Synchronizer.Blocking<1>()
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let witness = Synchronizer.Erased(source)
         let copy = witness
 
@@ -45,7 +51,9 @@ extension `Synchronizer.Erased Tests`.Test.`Type Erasure` {
 
     @Test
     func `witness preserves return value`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let source = Synchronizer.Blocking<1>()
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let witness = Synchronizer.Erased(source)
         struct Pair: Equatable {
             let a: Int
@@ -59,7 +67,9 @@ extension `Synchronizer.Erased Tests`.Test.`Type Erasure` {
     func `witness rethrows typed error`() {
         enum WitnessError: Swift.Error, Equatable { case faulted }
 
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let source = Synchronizer.Blocking<1>()
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let witness = Synchronizer.Erased(source)
         do throws(WitnessError) {
             let _ = try witness.synchronize { () throws(WitnessError) -> Int in
@@ -73,7 +83,9 @@ extension `Synchronizer.Erased Tests`.Test.`Type Erasure` {
 
     @Test
     func `witness is Sendable`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let source = Synchronizer.Blocking<1>()
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let witness = Synchronizer.Erased(source)
 
         func acceptsSendable<S: Sendable>(_ s: S) -> S { s }
