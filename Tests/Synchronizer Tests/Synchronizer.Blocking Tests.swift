@@ -412,3 +412,143 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(deadline.hasExpired(at: Clock.Continuous.now))
     }
 }
+
+extension `Synchronizer.Blocking Tests`.Integration {
+    @Test(.timeLimit(.minutes(1)))
+    func `a channel signal wakes the waiter of its own condition`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<2>()
+        let waiterReady = Atomic<Bool>(false)
+        let done = Atomic<Bool>(false)
+
+        let handle = try Kernel.Thread.spawn {
+            sync.lock()
+            waiterReady.store(true, ordering: .releasing)
+            while !done.load(ordering: .acquiring) {
+                sync.deadline.wait()
+            }
+            sync.unlock()
+        }
+
+        while !waiterReady.load(ordering: .acquiring) {
+            smallSleep(milliseconds: 1)
+        }
+
+        sync.lock()
+        done.store(true, ordering: .releasing)
+        sync.deadline.signal()
+        sync.unlock()
+
+        try handle.join()
+
+        #expect(done.load(ordering: .acquiring) == true)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a channel broadcast ends a timed wait on its condition before the timeout`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<2>()
+        let waiterReady = Atomic<Bool>(false)
+        let woken = Atomic<Bool>(false)
+
+        let handle = try Kernel.Thread.spawn {
+            sync.lock()
+            waiterReady.store(true, ordering: .releasing)
+            woken.store(sync.worker.wait(timeout: .seconds(30)), ordering: .releasing)
+            sync.unlock()
+        }
+
+        while !waiterReady.load(ordering: .acquiring) {
+            smallSleep(milliseconds: 1)
+        }
+
+        sync.lock()
+        sync.worker.broadcast()
+        sync.unlock()
+
+        try handle.join()
+
+        #expect(woken.load(ordering: .acquiring) == true)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `broadcast all wakes the waiters of every condition`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<2>()
+        let waitersReady = Atomic<Int>(0)
+        let waitersWoken = Atomic<Int>(0)
+
+        let first = try Kernel.Thread.spawn {
+            sync.lock()
+            waitersReady.wrappingAdd(1, ordering: .releasing)
+            if sync.wait(condition: .zero, timeout: .seconds(30)) {
+                waitersWoken.wrappingAdd(1, ordering: .releasing)
+            }
+            sync.unlock()
+        }
+        let second = try Kernel.Thread.spawn {
+            sync.lock()
+            waitersReady.wrappingAdd(1, ordering: .releasing)
+            if sync.deadline.wait(timeout: .seconds(30)) {
+                waitersWoken.wrappingAdd(1, ordering: .releasing)
+            }
+            sync.unlock()
+        }
+
+        while waitersReady.load(ordering: .acquiring) < 2 {
+            smallSleep(milliseconds: 1)
+        }
+
+        sync.lock()
+        sync.broadcast.all()
+        sync.unlock()
+
+        try first.join()
+        try second.join()
+
+        #expect(waitersWoken.load(ordering: .acquiring) == 2)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a plain wait is woken by a signal`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<1>()
+        let waiterReady = Atomic<Bool>(false)
+        let done = Atomic<Bool>(false)
+
+        let handle = try Kernel.Thread.spawn {
+            sync.lock()
+            waiterReady.store(true, ordering: .releasing)
+            while !done.load(ordering: .acquiring) {
+                sync.wait(condition: .zero)
+            }
+            sync.unlock()
+        }
+
+        while !waiterReady.load(ordering: .acquiring) {
+            smallSleep(milliseconds: 1)
+        }
+
+        sync.lock()
+        done.store(true, ordering: .releasing)
+        sync.signal(condition: .zero)
+        sync.unlock()
+
+        try handle.join()
+
+        #expect(done.load(ordering: .acquiring) == true)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a counted channel wait that times out leaves no waiter`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<2>()
+        sync.lock()
+        var timedOut = false
+        while !timedOut {
+            timedOut = !sync.worker.counted.wait(timeout: .milliseconds(10))
+        }
+        #expect(sync.worker.waiters == 0)
+        sync.unlock()
+    }
+}

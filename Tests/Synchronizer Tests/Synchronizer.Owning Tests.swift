@@ -275,3 +275,15 @@ extension `Synchronizer.Owning Tests`.Integration {
         #expect(!deadline.hasExpired(at: Clock.Continuous.now))
     }
 }
+
+extension `Synchronizer.Owning Tests`.Unit {
+    @Test
+    func `a wait with no deadline never reports that it expired`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Owning<1, _>(0)
+        let result = sync.wait(condition: .zero, until: .never) { (_: inout Int, expired: Bool) -> Bool? in
+            expired
+        }
+        #expect(result == false)
+    }
+}

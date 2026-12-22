@@ -92,3 +92,15 @@ extension `Synchronizer.Erased Tests`.Test.`Type Erasure` {
         let _ = acceptsSendable(witness)
     }
 }
+
+extension `Synchronizer.Erased Tests`.Test.`Type Erasure` {
+    @Test
+    func `a consumed source still takes and releases its lock`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let witness = Synchronizer.Erased(consuming: Synchronizer.Blocking<1>())
+        let first = witness.synchronize { 1 }
+        let second = witness.synchronize { 2 }
+        #expect(first == 1)
+        #expect(second == 2)
+    }
+}
