@@ -1,6 +1,6 @@
 #if (os(macOS) || os(Linux)) && !DEBUG
     import Benchmark
-    import Kernel_Thread
+    import Dispatch
     import Synchronization
     import Synchronizer
     import Testing
@@ -49,10 +49,10 @@
         }
 
         @Test(.timeLimit(.minutes(1)))
-        func `Synchronizer.Blocking.wait(condition:)`() throws {
+        func `Synchronizer.Blocking.wait(condition:)`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<1>()
-            try waking(sync) {
+            waking(sync) {
                 Self.record("Synchronizer.Blocking.wait(condition:)", expected: 0) {
                     sync.lock()
                     sync.wait(condition: .zero)
@@ -139,10 +139,10 @@
         }
 
         @Test(.timeLimit(.minutes(1)))
-        func `Synchronizer.Blocking.Counted.wait(condition:)`() throws {
+        func `Synchronizer.Blocking.Counted.wait(condition:)`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<1>()
-            try waking(sync) {
+            waking(sync) {
                 Self.record("Synchronizer.Blocking.Counted.wait(condition:)", expected: 0) {
                     sync.lock()
                     sync.counted.wait(condition: .zero)
@@ -211,10 +211,10 @@
         }
 
         @Test(.timeLimit(.minutes(1)))
-        func `Synchronizer.Blocking.Channel.wait()`() throws {
+        func `Synchronizer.Blocking.Channel.wait()`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<2>()
-            try waking(sync) {
+            waking(sync) {
                 Self.record("Synchronizer.Blocking.Channel.wait()", expected: 0) {
                     sync.lock()
                     sync.worker.wait()
@@ -283,10 +283,10 @@
         }
 
         @Test(.timeLimit(.minutes(1)))
-        func `Synchronizer.Blocking.Channel.Counted.wait()`() throws {
+        func `Synchronizer.Blocking.Channel.Counted.wait()`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<2>()
-            try waking(sync) {
+            waking(sync) {
                 Self.record("Synchronizer.Blocking.Channel.Counted.wait()", expected: 0) {
                     sync.lock()
                     sync.worker.counted.wait()
@@ -337,6 +337,14 @@
         }
 
         @Test
+        func `Synchronizer.Owning.init(_:)`() {
+            // CEILING: An owning lock holds itself, its mutex and each of its two conditions: four allocations.
+            Self.record("Synchronizer.Owning.init(_:)", expected: 4) {
+                Benchmark.consume(Synchronizer.Owning<2, Int>(1))
+            }
+        }
+
+        @Test
         func `Synchronizer.Erased.init(_:)`() {
             Self.record("Synchronizer.Erased.init(_:)", expected: 4) {
                 Benchmark.consume(Synchronizer.Erased(Synchronizer.Blocking<1>()))
@@ -360,9 +368,10 @@
         }
     }
 
-    private func waking<let N: Int>(_ sync: Synchronizer.Blocking<N>, _ body: () -> Void) throws(Kernel.Thread.Error) {
+    private func waking<let N: Int>(_ sync: Synchronizer.Blocking<N>, _ body: () -> Void) {
         let stop = Atomic<Bool>(false)
-        let handle = try Kernel.Thread.spawn {
+        let waker = DispatchGroup()
+        DispatchQueue.global().async(group: waker) {
             while !stop.load(ordering: .acquiring) {
                 sync.lock()
                 sync.broadcast.all()
@@ -372,6 +381,6 @@
         }
         body()
         stop.store(true, ordering: .releasing)
-        try handle.join()
+        waker.wait()
     }
 #endif
