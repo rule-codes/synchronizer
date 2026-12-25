@@ -9,8 +9,8 @@ import Testing
     import Glibc
 #elseif canImport(Musl)
     import Musl
-#elseif canImport(ucrt)
-    import ucrt
+#elseif os(Windows)
+    import WinSDK
 #endif
 
 @Suite
@@ -90,8 +90,10 @@ extension `Synchronizer.Blocking Tests` {
 private func smallSleep(milliseconds: UInt32) {
     #if canImport(Darwin)
         usleep(milliseconds * 1000)
-    #elseif canImport(Glibc)
+    #elseif canImport(Glibc) || canImport(Musl)
         usleep(milliseconds * 1000)
+    #elseif os(Windows)
+        Sleep(milliseconds)
     #endif
 }
 
@@ -347,25 +349,16 @@ extension `Synchronizer.Blocking Tests`.Integration {
     func `an early wake keeps the same deadline`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
-        let waiterReady = Atomic<Bool>(false)
         let deadline = Clock.Continuous.Deadline.after(.milliseconds(500), from: Clock.Continuous.now)
 
+        sync.lock()
         let handle = try Kernel.Thread.spawn {
-            sync.lock()
-            waiterReady.store(true, ordering: .releasing)
-            sync.unlock()
             smallSleep(milliseconds: 250)
             sync.lock()
             sync.signal(condition: .zero)
             sync.unlock()
         }
 
-        sync.lock()
-        while !waiterReady.load(ordering: .acquiring) {
-            sync.unlock()
-            smallSleep(milliseconds: 1)
-            sync.lock()
-        }
         let woken = sync.wait(condition: .zero, until: deadline)
         let wokenAt = Clock.Continuous.now
         var expired = false
