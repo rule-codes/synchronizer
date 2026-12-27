@@ -55,7 +55,7 @@
             waking(sync) {
                 Self.record("Synchronizer.Blocking.wait(condition:)", expected: 0) {
                     sync.lock()
-                    sync.wait(condition: .zero)
+                    sync.wait(condition: 0)
                     sync.unlock()
                 }
             }
@@ -67,7 +67,7 @@
             let sync = Synchronizer.Blocking<1>()
             Self.record("Synchronizer.Blocking.wait(condition:timeout:)", expected: 0) {
                 sync.lock()
-                Benchmark.consume(sync.wait(condition: .zero, timeout: .zero))
+                Benchmark.consume(sync.wait(condition: 0, timeout: .zero))
                 sync.unlock()
             }
         }
@@ -79,7 +79,7 @@
             let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
             Self.record("Synchronizer.Blocking.wait(condition:until:)", expected: 0) {
                 sync.lock()
-                Benchmark.consume(sync.wait(condition: .zero, until: deadline))
+                Benchmark.consume(sync.wait(condition: 0, until: deadline))
                 sync.unlock()
             }
         }
@@ -89,7 +89,7 @@
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<1>()
             Self.record("Synchronizer.Blocking.signal(condition:)", expected: 0) {
-                sync.signal(condition: .zero)
+                sync.signal(condition: 0)
             }
         }
 
@@ -98,7 +98,7 @@
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<1>()
             Self.record("Synchronizer.Blocking.broadcast(condition:)", expected: 0) {
-                sync.broadcast(condition: .zero)
+                sync.broadcast(condition: 0)
             }
         }
 
@@ -107,7 +107,7 @@
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<1>()
             Self.record("Synchronizer.Blocking.waiters(condition:)", expected: 0) {
-                Benchmark.consume(sync.waiters(condition: .zero))
+                Benchmark.consume(sync.waiters(condition: 0))
             }
         }
 
@@ -145,7 +145,7 @@
             waking(sync) {
                 Self.record("Synchronizer.Blocking.Counted.wait(condition:)", expected: 0) {
                     sync.lock()
-                    sync.counted.wait(condition: .zero)
+                    sync.counted.wait(condition: 0)
                     sync.unlock()
                 }
             }
@@ -157,7 +157,7 @@
             let sync = Synchronizer.Blocking<1>()
             Self.record("Synchronizer.Blocking.Counted.wait(condition:timeout:)", expected: 0) {
                 sync.lock()
-                Benchmark.consume(sync.counted.wait(condition: .zero, timeout: .zero))
+                Benchmark.consume(sync.counted.wait(condition: 0, timeout: .zero))
                 sync.unlock()
             }
         }
@@ -169,7 +169,7 @@
             let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
             Self.record("Synchronizer.Blocking.Counted.wait(condition:until:)", expected: 0) {
                 sync.lock()
-                Benchmark.consume(sync.counted.wait(condition: .zero, until: deadline))
+                Benchmark.consume(sync.counted.wait(condition: 0, until: deadline))
                 sync.unlock()
             }
         }
@@ -179,7 +179,7 @@
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<1>()
             Self.record("Synchronizer.Blocking.Counted.signal(condition:)", expected: 0) {
-                Benchmark.consume(sync.counted.signal(condition: .zero))
+                Benchmark.consume(sync.counted.signal(condition: 0))
             }
         }
 
@@ -188,7 +188,7 @@
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<1>()
             Self.record("Synchronizer.Blocking.Counted.broadcast(condition:)", expected: 0) {
-                Benchmark.consume(sync.counted.broadcast(condition: .zero))
+                Benchmark.consume(sync.counted.broadcast(condition: 0))
             }
         }
 
@@ -346,14 +346,14 @@
 
         @Test
         func `Synchronizer.Erased.init(_:)`() {
-            Self.record("Synchronizer.Erased.init(_:)", expected: 4) {
+            Self.record("Synchronizer.Erased.init(_:)", expected: 3) {
                 Benchmark.consume(Synchronizer.Erased(Synchronizer.Blocking<1>()))
             }
         }
 
         @Test
         func `Synchronizer.Erased.init(consuming:)`() {
-            Self.record("Synchronizer.Erased.init(consuming:)", expected: 4) {
+            Self.record("Synchronizer.Erased.init(consuming:)", expected: 3) {
                 Benchmark.consume(Synchronizer.Erased(consuming: Synchronizer.Blocking<1>()))
             }
         }

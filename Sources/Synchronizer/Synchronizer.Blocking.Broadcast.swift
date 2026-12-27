@@ -1,3 +1,5 @@
+internal import Finite
+
 extension Synchronizer.Blocking {
 
     public struct Broadcast: Sendable {
@@ -19,8 +21,10 @@ extension Synchronizer.Blocking {
 extension Synchronizer.Blocking.Broadcast {
 
     public func all() {
-        for index in (0..<N) {
-            sync.conditions[index].broadcast()
+        var next = Finite::Finite.Ordinal<N>(exactly: 0)
+        while let condition = next {
+            sync.conditions[condition].broadcast()
+            next = condition.successor()
         }
     }
 }

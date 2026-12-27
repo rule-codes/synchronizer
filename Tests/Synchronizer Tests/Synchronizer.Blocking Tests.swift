@@ -27,7 +27,7 @@ extension `Synchronizer.Blocking Tests`.Unit {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         sync.lock()
-        #expect(sync.waiters(condition: .zero) == 0)
+        #expect(sync.waiters(condition: 0) == 0)
         sync.unlock()
     }
 
@@ -36,7 +36,7 @@ extension `Synchronizer.Blocking Tests`.Unit {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         sync.lock()
-        let result = sync.counted.signal(condition: .zero)
+        let result = sync.counted.signal(condition: 0)
         sync.unlock()
         #expect(result == false)
     }
@@ -46,7 +46,7 @@ extension `Synchronizer.Blocking Tests`.Unit {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         sync.lock()
-        let result = sync.counted.broadcast(condition: .zero)
+        let result = sync.counted.broadcast(condition: 0)
         sync.unlock()
         #expect(result == false)
     }
@@ -109,7 +109,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
             sync.lock()
             waiterReady.store(true, ordering: .releasing)
             while !shouldWake.load(ordering: .acquiring) {
-                sync.counted.wait(condition: .zero)
+                sync.counted.wait(condition: 0)
             }
             sync.unlock()
         }
@@ -121,9 +121,9 @@ extension `Synchronizer.Blocking Tests`.Integration {
         smallSleep(milliseconds: 20)
 
         sync.lock()
-        let count = sync.waiters(condition: .zero)
+        let count = sync.waiters(condition: 0)
         shouldWake.store(true, ordering: .releasing)
-        sync.broadcast(condition: .zero)
+        sync.broadcast(condition: 0)
         sync.unlock()
 
         try handle.join()
@@ -139,7 +139,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
         let handle = try Kernel.Thread.spawn {
             sync.lock()
-            _ = sync.counted.wait(condition: .zero, timeout: .milliseconds(10))
+            _ = sync.counted.wait(condition: 0, timeout: .milliseconds(10))
             sync.unlock()
             threadDone.store(true, ordering: .releasing)
         }
@@ -147,7 +147,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         try handle.join()
 
         sync.lock()
-        let count = sync.waiters(condition: .zero)
+        let count = sync.waiters(condition: 0)
         sync.unlock()
 
         #expect(count == 0)
@@ -164,7 +164,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let handle = try Kernel.Thread.spawn {
             sync.lock()
             waiterReady.store(true, ordering: .releasing)
-            sync.counted.wait(condition: .zero)
+            sync.counted.wait(condition: 0)
             waiterWoken.store(true, ordering: .releasing)
             sync.unlock()
         }
@@ -175,7 +175,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         smallSleep(milliseconds: 20)
 
         sync.lock()
-        let hadWaiters = sync.counted.signal(condition: .zero)
+        let hadWaiters = sync.counted.signal(condition: 0)
         sync.unlock()
 
         try handle.join()
@@ -195,21 +195,21 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let handle1 = try Kernel.Thread.spawn {
             sync.lock()
             waitersReady.wrappingAdd(1, ordering: .releasing)
-            sync.counted.wait(condition: .zero)
+            sync.counted.wait(condition: 0)
             waitersWoken.wrappingAdd(1, ordering: .releasing)
             sync.unlock()
         }
         let handle2 = try Kernel.Thread.spawn {
             sync.lock()
             waitersReady.wrappingAdd(1, ordering: .releasing)
-            sync.counted.wait(condition: .zero)
+            sync.counted.wait(condition: 0)
             waitersWoken.wrappingAdd(1, ordering: .releasing)
             sync.unlock()
         }
         let handle3 = try Kernel.Thread.spawn {
             sync.lock()
             waitersReady.wrappingAdd(1, ordering: .releasing)
-            sync.counted.wait(condition: .zero)
+            sync.counted.wait(condition: 0)
             waitersWoken.wrappingAdd(1, ordering: .releasing)
             sync.unlock()
         }
@@ -220,8 +220,8 @@ extension `Synchronizer.Blocking Tests`.Integration {
         smallSleep(milliseconds: 30)
 
         sync.lock()
-        let count = sync.waiters(condition: .zero)
-        let hadWaiters = sync.counted.broadcast(condition: .zero)
+        let count = sync.waiters(condition: 0)
+        let hadWaiters = sync.counted.broadcast(condition: 0)
         sync.unlock()
 
         try handle1.join()
@@ -241,7 +241,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
         let handle = try Kernel.Thread.spawn {
             sync.lock()
-            let result = sync.counted.wait(condition: .zero, timeout: .milliseconds(10))
+            let result = sync.counted.wait(condition: 0, timeout: .milliseconds(10))
             timedOut.store(!result, ordering: .releasing)
             sync.unlock()
         }
@@ -249,7 +249,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         try handle.join()
 
         sync.lock()
-        let count = sync.waiters(condition: .zero)
+        let count = sync.waiters(condition: 0)
         sync.unlock()
 
         #expect(count == 0)
@@ -266,7 +266,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let handle = try Kernel.Thread.spawn {
             sync.lock()
             trackedReady.store(true, ordering: .releasing)
-            sync.counted.wait(condition: .zero)
+            sync.counted.wait(condition: 0)
             trackedWoken.store(true, ordering: .releasing)
             sync.unlock()
         }
@@ -277,7 +277,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         smallSleep(milliseconds: 20)
 
         sync.lock()
-        sync.broadcast(condition: .zero)
+        sync.broadcast(condition: 0)
         sync.unlock()
 
         try handle.join()
@@ -355,15 +355,15 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let handle = try Kernel.Thread.spawn {
             smallSleep(milliseconds: 250)
             sync.lock()
-            sync.signal(condition: .zero)
+            sync.signal(condition: 0)
             sync.unlock()
         }
 
-        let woken = sync.wait(condition: .zero, until: deadline)
+        let woken = sync.wait(condition: 0, until: deadline)
         let wokenAt = Clock.Continuous.now
         var expired = false
         while !expired {
-            expired = !sync.wait(condition: .zero, until: deadline)
+            expired = !sync.wait(condition: 0, until: deadline)
         }
         let expiredAt = Clock.Continuous.now
         sync.unlock()
@@ -382,11 +382,11 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let sync = Synchronizer.Blocking<2>()
         let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
         sync.lock()
-        #expect(sync.wait(condition: .zero, until: deadline) == false)
-        #expect(sync.counted.wait(condition: .zero, until: deadline) == false)
+        #expect(sync.wait(condition: 0, until: deadline) == false)
+        #expect(sync.counted.wait(condition: 0, until: deadline) == false)
         #expect(sync.worker.wait(until: deadline) == false)
         #expect(sync.worker.counted.wait(until: deadline) == false)
-        #expect(sync.waiters(condition: .zero) == 0)
+        #expect(sync.waiters(condition: 0) == 0)
         sync.unlock()
     }
 
@@ -474,7 +474,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         let first = try Kernel.Thread.spawn {
             sync.lock()
             waitersReady.wrappingAdd(1, ordering: .releasing)
-            if sync.wait(condition: .zero, timeout: .seconds(30)) {
+            if sync.wait(condition: 0, timeout: .seconds(30)) {
                 waitersWoken.wrappingAdd(1, ordering: .releasing)
             }
             sync.unlock()
@@ -513,7 +513,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
             sync.lock()
             waiterReady.store(true, ordering: .releasing)
             while !done.load(ordering: .acquiring) {
-                sync.wait(condition: .zero)
+                sync.wait(condition: 0)
             }
             sync.unlock()
         }
@@ -524,7 +524,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
         sync.lock()
         done.store(true, ordering: .releasing)
-        sync.signal(condition: .zero)
+        sync.signal(condition: 0)
         sync.unlock()
 
         try handle.join()
@@ -543,5 +543,187 @@ extension `Synchronizer.Blocking Tests`.Integration {
         }
         #expect(sync.worker.waiters == 0)
         sync.unlock()
+    }
+}
+
+extension `Synchronizer.Blocking Tests`.Unit {
+    @Test
+    func `a lock without conditions still guards its body`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<0>()
+        sync.broadcast.all()
+        #expect(sync.synchronize { 1 } == 1)
+    }
+
+    #if os(macOS) || os(Linux) || os(Windows)
+        @Test(.timeLimit(.minutes(1)))
+        func `a lock with a negative number of conditions has no value`() async {
+            await #expect(processExitsWith: .failure) {
+                // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+                _ = Conditions<Int, -1>.Blocking()
+            }
+        }
+    #endif
+}
+
+extension `Synchronizer.Blocking Tests`.Integration {
+    @Test(.timeLimit(.minutes(1)))
+    func `a wait without a deadline ends at its signal`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<2>()
+        let waiting = Atomic<Bool>(false)
+        let woken = Atomic<Bool>(false)
+        let changed = Atomic<Bool>(false)
+
+        let handle = try Kernel.Thread.spawn {
+            sync.lock()
+            waiting.store(true, ordering: .releasing)
+            while !changed.load(ordering: .acquiring) {
+                woken.store(sync.wait(condition: 1, until: .never), ordering: .releasing)
+            }
+            sync.unlock()
+        }
+
+        while !waiting.load(ordering: .acquiring) { Kernel.Thread.yield() }
+        sync.lock()
+        changed.store(true, ordering: .releasing)
+        sync.signal(condition: 1)
+        sync.unlock()
+        try handle.join()
+
+        #expect(woken.load(ordering: .acquiring) == true)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a counted wait without a deadline ends at its signal`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<2>()
+        let waiting = Atomic<Bool>(false)
+        let woken = Atomic<Bool>(false)
+
+        let handle = try Kernel.Thread.spawn {
+            sync.lock()
+            waiting.store(true, ordering: .releasing)
+            woken.store(sync.counted.wait(condition: 1, until: .never), ordering: .releasing)
+            sync.unlock()
+        }
+
+        while !waiting.load(ordering: .acquiring) { Kernel.Thread.yield() }
+        sync.lock()
+        #expect(sync.counted.signal(condition: 1))
+        sync.unlock()
+        try handle.join()
+
+        #expect(woken.load(ordering: .acquiring) == true)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a counted channel wait is woken before its timeout`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<2>()
+        let waiting = Atomic<Bool>(false)
+        let woken = Atomic<Bool>(false)
+
+        let handle = try Kernel.Thread.spawn {
+            sync.lock()
+            waiting.store(true, ordering: .releasing)
+            woken.store(sync.worker.counted.wait(timeout: .seconds(30)), ordering: .releasing)
+            sync.unlock()
+        }
+
+        while !waiting.load(ordering: .acquiring) { Kernel.Thread.yield() }
+        sync.lock()
+        #expect(sync.worker.counted.signal())
+        sync.unlock()
+        try handle.join()
+
+        #expect(woken.load(ordering: .acquiring) == true)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a channel wait is woken before its deadline`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<2>()
+        let waiting = Atomic<Bool>(false)
+        let woken = Atomic<Bool>(false)
+
+        let handle = try Kernel.Thread.spawn {
+            sync.lock()
+            waiting.store(true, ordering: .releasing)
+            woken.store(sync.deadline.wait(until: .after(.seconds(30), from: Clock.Continuous.now)), ordering: .releasing)
+            sync.unlock()
+        }
+
+        while !waiting.load(ordering: .acquiring) { Kernel.Thread.yield() }
+        sync.lock()
+        sync.deadline.signal()
+        sync.unlock()
+        try handle.join()
+
+        #expect(woken.load(ordering: .acquiring) == true)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `a counted wait on one condition counts and answers on that condition alone`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<2>()
+        let waiting = Atomic<Bool>(false)
+        let woken = Atomic<Bool>(false)
+
+        let handle = try Kernel.Thread.spawn {
+            sync.lock()
+            waiting.store(true, ordering: .releasing)
+            woken.store(sync.counted.wait(condition: 1, timeout: .seconds(30)), ordering: .releasing)
+            sync.unlock()
+        }
+
+        while !waiting.load(ordering: .acquiring) { Kernel.Thread.yield() }
+        sync.lock()
+        #expect(sync.waiters(condition: 0) == 0)
+        #expect(sync.waiters(condition: 1) == 1)
+        #expect(!sync.counted.broadcast(condition: 0))
+        #expect(sync.counted.broadcast(condition: 1))
+        sync.unlock()
+        try handle.join()
+
+        #expect(woken.load(ordering: .acquiring) == true)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `the waiters can be counted without holding the lock`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<1>()
+        let handle = try Kernel.Thread.spawn {
+            sync.lock()
+            sync.counted.wait(condition: 0)
+            sync.unlock()
+        }
+
+        while sync.waiters(condition: 0) == 0 { Kernel.Thread.yield() }
+        sync.lock()
+        sync.signal(condition: 0)
+        sync.unlock()
+        try handle.join()
+
+        #expect(sync.waiters(condition: 0) == 0)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `synchronize lets one thread in at a time`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<1>()
+        #expect(try Overlaps.count { overlaps in sync.synchronize { overlaps.pass() } } == 0)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func `lock lets one thread in until unlock`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Blocking<1>()
+        let count = try Overlaps.count { overlaps in
+            sync.lock()
+            overlaps.pass()
+            sync.unlock()
+        }
+        #expect(count == 0)
     }
 }

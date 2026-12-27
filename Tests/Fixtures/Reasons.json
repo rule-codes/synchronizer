@@ -1,0 +1,9 @@
+[
+  {
+    "place": "Sources/Synchronizer/Synchronizer.Owning.swift Synchronizer.Owning unchecked Sendable",
+    "digest": "3525ffcdda58547f",
+    "claim": "lock",
+    "reason": "value is the one mutable field, and only synchronize(_:) and the two waits touch it, each between mutex.lock() and mutex.unlock(); a wait on a condition gives the mutex up only between two calls of its body and holds it again before the next. `sending` gives the object to one thread only, while several share it. An actor cannot block a thread. Mutex<Value> cannot hold the value, for a condition must give up and take back the mutex that guards it in one step, and Mutex has no condition. An atomic holds no value of any type.",
+    "writer": 9962
+  }
+]

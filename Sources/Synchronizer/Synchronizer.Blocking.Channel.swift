@@ -1,3 +1,5 @@
+public import Finite
+
 extension Synchronizer.Blocking where N == 2 {
 
     public var worker: Channel {
@@ -14,10 +16,10 @@ extension Synchronizer.Blocking where N == 2 {
         internal let sync: Synchronizer.Blocking<2>
 
         @usableFromInline
-        internal let condition: Ordinal
+        internal let condition: Finite::Finite.Ordinal<2>
 
         @inlinable
-        package init(sync: Synchronizer.Blocking<2>, condition: Ordinal) {
+        package init(sync: Synchronizer.Blocking<2>, condition: Finite::Finite.Ordinal<2>) {
             self.sync = sync
             self.condition = condition
         }

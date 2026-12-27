@@ -1,3 +1,5 @@
+public import Finite
+
 extension Synchronizer {
 
     public final class Owning<let N: Int, Value: ~Copyable> {
@@ -13,7 +15,6 @@ extension Synchronizer {
         internal var value: Value
 
         public init(_ value: consuming Value) {
-            precondition(N >= 1, "Synchronizer.Owning requires at least 1 condition variable")
             self.conditions = InlineArray { _ in Kernel.Thread.Condition() }
             self.value = value
         }
@@ -27,16 +28,6 @@ extension Synchronizer.Owning: @unchecked Sendable where Value: Sendable & ~Copy
 
 extension Synchronizer.Owning where Value: ~Copyable {
 
-    @usableFromInline
-    internal func slot(_ condition: Ordinal) -> Int {
-        let index = Int(bitPattern: condition)
-        precondition(index >= 0 && index < N, "Condition index \(index) out of bounds (0..<\(N))")
-        return index
-    }
-}
-
-extension Synchronizer.Owning where Value: ~Copyable {
-
     @inlinable
     public func synchronize<R: ~Copyable, E: Swift.Error>(
         _ body: (inout Value) throws(E) -> R
@@ -47,26 +38,24 @@ extension Synchronizer.Owning where Value: ~Copyable {
     }
 
     public func wait<R, E: Swift.Error>(
-        condition: Ordinal = .zero,
+        condition: Finite::Finite.Ordinal<N>,
         _ body: (inout Value) throws(E) -> R?
     ) throws(E) -> R {
-        let index = slot(condition)
         mutex.lock()
         defer { mutex.unlock() }
         while true {
             if let result = try body(&value) {
                 return result
             }
-            conditions[index].wait(mutex: mutex)
+            conditions[condition].wait(mutex: mutex)
         }
     }
 
     public func wait<R, E: Swift.Error>(
-        condition: Ordinal = .zero,
+        condition: Finite::Finite.Ordinal<N>,
         until deadline: Clock.Continuous.Deadline,
         _ body: (inout Value, _ expired: Bool) throws(E) -> R?
     ) throws(E) -> R? {
-        let index = slot(condition)
         mutex.lock()
         defer { mutex.unlock() }
         while true {
@@ -79,18 +68,18 @@ extension Synchronizer.Owning where Value: ~Copyable {
                 return nil
             }
             if let remaining {
-                _ = conditions[index].wait(mutex: mutex, timeout: remaining)
+                _ = conditions[condition].wait(mutex: mutex, timeout: remaining)
             } else {
-                conditions[index].wait(mutex: mutex)
+                conditions[condition].wait(mutex: mutex)
             }
         }
     }
 
-    public func signal(condition: Ordinal = .zero) {
-        conditions[slot(condition)].signal()
+    public func signal(condition: Finite::Finite.Ordinal<N>) {
+        conditions[condition].signal()
     }
 
-    public func broadcast(condition: Ordinal = .zero) {
-        conditions[slot(condition)].broadcast()
+    public func broadcast(condition: Finite::Finite.Ordinal<N>) {
+        conditions[condition].broadcast()
     }
 }

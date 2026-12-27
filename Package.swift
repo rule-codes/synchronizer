@@ -15,13 +15,15 @@ let package = Package(
         .library(name: "Synchronizer", targets: ["Synchronizer"])
     ],
     dependencies: [
-        .package(url: "https://github.com/rule-codes/kernel", branch: "main")
+        .package(url: "https://github.com/rule-codes/finite", branch: "main"),
+        .package(url: "https://github.com/rule-codes/kernel", branch: "main"),
     ],
     targets: [
         .target(
             name: "Synchronizer",
             dependencies: [
-                .product(name: "Kernel", package: "kernel")
+                .product(name: "Finite", package: "finite"),
+                .product(name: "Kernel", package: "kernel"),
             ]
         ),
         .testTarget(

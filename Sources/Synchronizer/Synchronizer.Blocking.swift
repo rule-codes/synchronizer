@@ -1,24 +1,24 @@
+public import Finite
+public import Synchronization
+
 extension Synchronizer {
 
-    // swift-linter:disable:next unconditional unchecked sendable
-    // REASON: N is an integer generic parameter, a value, not a type; nothing of a caller's type is stored.
-    // SAFETY: mutex guards every mutable field (conditions, waiterCounts): each read and write happens between mutex.lock() and mutex.unlock(), or inside a condition wait, which holds it again before it returns.
-    public final class Blocking<let N: Int>: @unchecked Sendable {
+    public final class Blocking<let N: Int>: Sendable {
         // SAFETY: this type is the fleet's blocking lock primitive: a thread parks on a condition, which only a kernel mutex can release and take back as one step; the mutex is this type's own lock, not a guard over a caller's state.
         @usableFromInline
         internal let mutex = Kernel.Thread.Mutex()
 
         // SAFETY: these are the condition variables the primitive exists for: a thread blocks on one until another thread signals it; an actor or an atomic cannot park a thread.
         @usableFromInline
-        internal var conditions: InlineArray<N, Kernel.Thread.Condition>
+        internal let conditions: InlineArray<N, Kernel.Thread.Condition>
 
+        // SAFETY: a counted wait adds and takes away its own thread, and waiters(condition:) may read the count from a thread that does not hold the mutex, so each count is an atomic.
         @usableFromInline
-        internal var waiterCounts: InlineArray<N, Int>
+        internal let waiterCounts: InlineArray<N, Atomic<UInt>>
 
         public init() {
-            precondition(N >= 1, "Synchronizer.Blocking requires at least 1 condition variable")
             self.conditions = InlineArray { _ in Kernel.Thread.Condition() }
-            self.waiterCounts = InlineArray { _ in 0 }
+            self.waiterCounts = InlineArray { _ in Atomic(0) }
         }
     }
 }
@@ -49,25 +49,15 @@ extension Synchronizer.Blocking {
 }
 
 extension Synchronizer.Blocking {
-
-    @usableFromInline
-    internal func slot(_ condition: Ordinal) -> Int {
-        let index = Int(bitPattern: condition)
-        precondition(index >= 0 && index < N, "Condition index \(index) out of bounds (0..<\(N))")
-        return index
-    }
-}
-
-extension Synchronizer.Blocking {
-    public func wait(condition: Ordinal = .zero) {
-        conditions[slot(condition)].wait(mutex: mutex)
+    public func wait(condition: Finite::Finite.Ordinal<N>) {
+        conditions[condition].wait(mutex: mutex)
     }
 
-    public func wait(condition: Ordinal = .zero, timeout: Swift.Duration) -> Bool {
-        conditions[slot(condition)].wait(mutex: mutex, timeout: timeout)
+    public func wait(condition: Finite::Finite.Ordinal<N>, timeout: Swift.Duration) -> Bool {
+        conditions[condition].wait(mutex: mutex, timeout: timeout)
     }
 
-    public func wait(condition: Ordinal = .zero, until deadline: Clock.Continuous.Deadline) -> Bool {
+    public func wait(condition: Finite::Finite.Ordinal<N>, until deadline: Clock.Continuous.Deadline) -> Bool {
         guard let remaining = deadline.remaining(at: Clock.Continuous.now) else {
             wait(condition: condition)
             return true
@@ -76,16 +66,16 @@ extension Synchronizer.Blocking {
         return wait(condition: condition, timeout: remaining)
     }
 
-    public func signal(condition: Ordinal = .zero) {
-        conditions[slot(condition)].signal()
+    public func signal(condition: Finite::Finite.Ordinal<N>) {
+        conditions[condition].signal()
     }
 
-    public func broadcast(condition: Ordinal = .zero) {
-        conditions[slot(condition)].broadcast()
+    public func broadcast(condition: Finite::Finite.Ordinal<N>) {
+        conditions[condition].broadcast()
     }
 
-    public func waiters(condition: Ordinal = .zero) -> Cardinal {
-        Cardinal(UInt(waiterCounts[slot(condition)]))
+    public func waiters(condition: Finite::Finite.Ordinal<N>) -> Cardinal {
+        Cardinal(waiterCounts[condition].load(ordering: .relaxed))
     }
 }
 

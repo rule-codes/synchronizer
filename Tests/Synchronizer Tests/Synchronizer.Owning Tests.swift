@@ -60,7 +60,7 @@ extension `Synchronizer.Owning Tests`.Unit {
     func `wait returns at once when its body has a result`() {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(3)
-        let taken = sync.wait { (state: inout Int) -> Int? in
+        let taken = sync.wait(condition: 0) { (state: inout Int) -> Int? in
             guard state > 0 else { return nil }
             state -= 1
             return state
@@ -74,7 +74,7 @@ extension `Synchronizer.Owning Tests`.Unit {
         let sync = Synchronizer.Owning<2, _>(0)
         let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
         var told = false
-        let result = sync.wait(condition: Ordinal(UInt(1)), until: deadline) { (calls: inout Int, expired: Bool) -> Int? in
+        let result = sync.wait(condition: 1, until: deadline) { (calls: inout Int, expired: Bool) -> Int? in
             calls += 1
             told = expired
             return nil
@@ -89,7 +89,7 @@ extension `Synchronizer.Owning Tests`.Unit {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(5)
         let deadline = Clock.Continuous.Deadline.at(Clock.Continuous.now)
-        let result = sync.wait(until: deadline) { (state: inout Int, _: Bool) -> Int? in state }
+        let result = sync.wait(condition: 0, until: deadline) { (state: inout Int, _: Bool) -> Int? in state }
         #expect(result == 5)
     }
 
@@ -105,7 +105,7 @@ extension `Synchronizer.Owning Tests`.Unit {
         let deadline = Clock.Continuous.Deadline.after(.milliseconds(20), from: Clock.Continuous.now)
         var waiting = false
 
-        let result = sync.wait(until: deadline) { (state: inout State, expired: Bool) -> Int? in
+        let result = sync.wait(condition: 0, until: deadline) { (state: inout State, expired: Bool) -> Int? in
             if waiting {
                 state.waiters -= 1
                 waiting = false
@@ -169,22 +169,22 @@ extension `Synchronizer.Owning Tests`.Integration {
         let calls = Atomic<Int>(0)
 
         let waiter = try Kernel.Thread.spawn {
-            sync.wait { (state: inout State) -> Void? in
+            sync.wait(condition: 0) { (state: inout State) -> Void? in
                 calls.wrappingAdd(1, ordering: .relaxed)
                 if !state.waiting {
                     state.waiting = true
-                    sync.broadcast()
+                    sync.broadcast(condition: 0)
                 }
                 return state.open ? () : nil
             }
         }
 
-        sync.wait { (state: inout State) -> Void? in
+        sync.wait(condition: 0) { (state: inout State) -> Void? in
             guard state.waiting else {
                 return nil
             }
             state.open = true
-            sync.broadcast()
+            sync.broadcast(condition: 0)
             return ()
         }
         try waiter.join()
@@ -204,17 +204,17 @@ extension `Synchronizer.Owning Tests`.Integration {
         let sync = Synchronizer.Owning<2, _>(State())
 
         let first = try Kernel.Thread.spawn {
-            sync.wait(condition: Ordinal(UInt(0))) { (state: inout State) -> Void? in
+            sync.wait(condition: 0) { (state: inout State) -> Void? in
                 state.ready |= 1
-                sync.broadcast(condition: Ordinal(UInt(1)))
+                sync.broadcast(condition: 1)
                 return state.first ? () : nil
             }
         }
 
-        sync.wait(condition: Ordinal(UInt(1))) { (state: inout State) -> Void? in
+        sync.wait(condition: 1) { (state: inout State) -> Void? in
             guard state.ready == 1 else { return nil }
             state.first = true
-            sync.signal(condition: Ordinal(UInt(0)))
+            sync.signal(condition: 0)
             return ()
         }
         try first.join()
@@ -230,7 +230,7 @@ extension `Synchronizer.Owning Tests`.Integration {
         let sync = Synchronizer.Owning<1, _>(0)
         let deadline = Clock.Continuous.Deadline.after(.milliseconds(20), from: Clock.Continuous.now)
 
-        let result = sync.wait(until: deadline) { (calls: inout Int, _: Bool) -> Int? in
+        let result = sync.wait(condition: 0, until: deadline) { (calls: inout Int, _: Bool) -> Int? in
             calls += 1
             return nil
         }
@@ -252,20 +252,20 @@ extension `Synchronizer.Owning Tests`.Integration {
         let deadline = Clock.Continuous.Deadline.after(.seconds(60), from: Clock.Continuous.now)
 
         let writer = try Kernel.Thread.spawn {
-            sync.wait { (state: inout State) -> Void? in
+            sync.wait(condition: 0) { (state: inout State) -> Void? in
                 guard state.waiting else {
                     return nil
                 }
                 state.value = 9
-                sync.signal()
+                sync.signal(condition: 0)
                 return ()
             }
         }
 
-        let result = sync.wait(until: deadline) { (state: inout State, _: Bool) -> Int? in
+        let result = sync.wait(condition: 0, until: deadline) { (state: inout State, _: Bool) -> Int? in
             if !state.waiting {
                 state.waiting = true
-                sync.broadcast()
+                sync.broadcast(condition: 0)
             }
             return state.value
         }
@@ -281,9 +281,79 @@ extension `Synchronizer.Owning Tests`.Unit {
     func `a wait with no deadline never reports that it expired`() {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(0)
-        let result = sync.wait(condition: .zero, until: .never) { (_: inout Int, expired: Bool) -> Bool? in
+        let result = sync.wait(condition: 0, until: .never) { (_: inout Int, expired: Bool) -> Bool? in
             expired
         }
         #expect(result == false)
+    }
+}
+
+extension `Synchronizer.Owning Tests`.Unit {
+    @Test
+    func `a lock without conditions still guards its state`() {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Owning<0, _>(1)
+        sync.synchronize { (state: inout Int) in state += 1 }
+        #expect(sync.synchronize { (state: inout Int) -> Int in state } == 2)
+    }
+
+    #if os(macOS) || os(Linux) || os(Windows)
+        @Test
+        func `a state with a negative number of conditions has no lock`() async {
+            await #expect(processExitsWith: .failure) {
+                // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+                _ = Conditions<Int, -1>.Owning(1)
+            }
+        }
+    #endif
+}
+
+extension `Synchronizer.Owning Tests`.Integration {
+    @Test
+    func `the body of a wait runs in one thread at a time`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Owning<1, _>(0)
+        let count = try Overlaps.count { overlaps in
+            sync.wait(condition: 0) { (_: inout Int) -> Void? in overlaps.pass() }
+        }
+        #expect(count == 0)
+    }
+
+    @Test
+    func `the body of a wait with a deadline runs in one thread at a time`() throws {
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Owning<1, _>(0)
+        let count = try Overlaps.count { overlaps in
+            _ = sync.wait(condition: 0, until: .never) { (_: inout Int, _: Bool) -> Void? in overlaps.pass() }
+        }
+        #expect(count == 0)
+    }
+
+    @Test
+    func `a wait without a deadline ends at the change it waits for`() throws {
+        struct State: Sendable {
+            var waiting = false
+            var open = false
+        }
+
+        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
+        let sync = Synchronizer.Owning<2, _>(State())
+        let opener = try Kernel.Thread.spawn {
+            sync.wait(condition: 0) { (state: inout State) -> Void? in
+                guard state.waiting else { return nil }
+                state.open = true
+                sync.signal(condition: 1)
+                return ()
+            }
+        }
+
+        let expired = sync.wait(condition: 1, until: .never) { (state: inout State, expired: Bool) -> Bool? in
+            state.waiting = true
+            sync.signal(condition: 0)
+            return state.open ? expired : nil
+        }
+        try opener.join()
+
+        #expect(expired == false)
     }
 }
