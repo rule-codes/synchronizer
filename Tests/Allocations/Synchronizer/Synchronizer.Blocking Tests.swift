@@ -48,7 +48,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Synchronizer.Blocking.wait(condition:)`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<1>()
@@ -61,7 +61,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Synchronizer.Blocking.wait(condition:timeout:)`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<1>()
@@ -72,7 +72,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Synchronizer.Blocking.wait(condition:until:)`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<1>()
@@ -138,7 +138,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Synchronizer.Blocking.Counted.wait(condition:)`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<1>()
@@ -151,7 +151,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Synchronizer.Blocking.Counted.wait(condition:timeout:)`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<1>()
@@ -162,7 +162,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Synchronizer.Blocking.Counted.wait(condition:until:)`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<1>()
@@ -210,7 +210,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Synchronizer.Blocking.Channel.wait()`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<2>()
@@ -223,7 +223,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Synchronizer.Blocking.Channel.wait(timeout:)`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<2>()
@@ -234,7 +234,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Synchronizer.Blocking.Channel.wait(until:)`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<2>()
@@ -282,7 +282,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Synchronizer.Blocking.Channel.Counted.wait()`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<2>()
@@ -295,7 +295,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Synchronizer.Blocking.Channel.Counted.wait(timeout:)`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<2>()
@@ -306,7 +306,7 @@
             }
         }
 
-        @Test(.timeLimit(.minutes(1)))
+        @Test
         func `Synchronizer.Blocking.Channel.Counted.wait(until:)`() {
             // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
             let sync = Synchronizer.Blocking<2>()

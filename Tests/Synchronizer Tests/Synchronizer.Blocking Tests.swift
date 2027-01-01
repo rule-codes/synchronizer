@@ -1,17 +1,8 @@
 import Kernel_Thread
+import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Synchronizer
 import Testing
-
-#if canImport(Darwin)
-    import Darwin
-#elseif canImport(Glibc)
-    import Glibc
-#elseif canImport(Musl)
-    import Musl
-#elseif os(Windows)
-    import WinSDK
-#endif
 
 @Suite
 struct `Synchronizer.Blocking Tests` {}
@@ -87,18 +78,17 @@ extension `Synchronizer.Blocking Tests` {
     struct `Integration` {}
 }
 
-private func smallSleep(milliseconds: UInt32) {
-    #if canImport(Darwin)
-        usleep(milliseconds * 1000)
-    #elseif canImport(Glibc) || canImport(Musl)
-        usleep(milliseconds * 1000)
-    #elseif os(Windows)
-        Sleep(milliseconds)
-    #endif
+private func lock<let count: Int>(_ sync: Synchronizer.Blocking<count>, once arrived: () -> Bool) {
+    sync.lock()
+    while !arrived() {
+        sync.unlock()
+        Kernel.Thread.yield()
+        sync.lock()
+    }
 }
 
 extension `Synchronizer.Blocking Tests`.Integration {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `waitTracked increments waiters`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
@@ -114,13 +104,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
             sync.unlock()
         }
 
-        while !waiterReady.load(ordering: .acquiring) {
-            smallSleep(milliseconds: 1)
-        }
-
-        smallSleep(milliseconds: 20)
-
-        sync.lock()
+        lock(sync, once: { waiterReady.load(ordering: .acquiring) })
         let count = sync.waiters(condition: 0)
         shouldWake.store(true, ordering: .releasing)
         sync.broadcast(condition: 0)
@@ -131,7 +115,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(count == 1)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `waitTracked decrements waiters after wakeup`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
@@ -154,7 +138,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(threadDone.load(ordering: .acquiring) == true)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `signalIfWaiters returns true and wakes one waiter`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
@@ -169,12 +153,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
             sync.unlock()
         }
 
-        while !waiterReady.load(ordering: .acquiring) {
-            smallSleep(milliseconds: 1)
-        }
-        smallSleep(milliseconds: 20)
-
-        sync.lock()
+        lock(sync, once: { waiterReady.load(ordering: .acquiring) })
         let hadWaiters = sync.counted.signal(condition: 0)
         sync.unlock()
 
@@ -184,7 +163,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(waiterWoken.load(ordering: .acquiring) == true)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `broadcastIfWaiters returns true and wakes all waiters`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
@@ -214,12 +193,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
             sync.unlock()
         }
 
-        while waitersReady.load(ordering: .acquiring) < numWaiters {
-            smallSleep(milliseconds: 1)
-        }
-        smallSleep(milliseconds: 30)
-
-        sync.lock()
+        lock(sync, once: { waitersReady.load(ordering: .acquiring) >= numWaiters })
         let count = sync.waiters(condition: 0)
         let hadWaiters = sync.counted.broadcast(condition: 0)
         sync.unlock()
@@ -233,7 +207,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(waitersWoken.load(ordering: .acquiring) == numWaiters)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `timeout waitTracked still decrements count`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
@@ -256,7 +230,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(timedOut.load(ordering: .acquiring) == true)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `mixed wait and waitTracked - broadcast still wakes tracked waiters`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
@@ -271,12 +245,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
             sync.unlock()
         }
 
-        while !trackedReady.load(ordering: .acquiring) {
-            smallSleep(milliseconds: 1)
-        }
-        smallSleep(milliseconds: 20)
-
-        sync.lock()
+        lock(sync, once: { trackedReady.load(ordering: .acquiring) })
         sync.broadcast(condition: 0)
         sync.unlock()
 
@@ -285,7 +254,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(trackedWoken.load(ordering: .acquiring) == true)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `Dual Channel waitTracked works`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
@@ -300,12 +269,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
             sync.unlock()
         }
 
-        while !waiterReady.load(ordering: .acquiring) {
-            smallSleep(milliseconds: 1)
-        }
-        smallSleep(milliseconds: 20)
-
-        sync.lock()
+        lock(sync, once: { waiterReady.load(ordering: .acquiring) })
         let count = sync.worker.waiters
         let hadWaiters = sync.worker.counted.broadcast()
         sync.unlock()
@@ -345,7 +309,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 }
 
 extension `Synchronizer.Blocking Tests`.Integration {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang, .bug("https://github.com/rule-codes/Issues/issues/432"))
     func `an early wake keeps the same deadline`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
@@ -353,7 +317,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 
         sync.lock()
         let handle = try Kernel.Thread.spawn {
-            smallSleep(milliseconds: 250)
+            Kernel.Thread.sleep(.milliseconds(250))
             sync.lock()
             sync.signal(condition: 0)
             sync.unlock()
@@ -376,7 +340,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(deadline.instant.map { expiredAt.offset - $0.offset < .milliseconds(200) } == true)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a passed deadline returns false at once`() {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
@@ -390,7 +354,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         sync.unlock()
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `counted wait until a deadline counts the waiter and times out`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
@@ -407,7 +371,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
 }
 
 extension `Synchronizer.Blocking Tests`.Integration {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a channel signal wakes the waiter of its own condition`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
@@ -423,11 +387,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
             sync.unlock()
         }
 
-        while !waiterReady.load(ordering: .acquiring) {
-            smallSleep(milliseconds: 1)
-        }
-
-        sync.lock()
+        lock(sync, once: { waiterReady.load(ordering: .acquiring) })
         done.store(true, ordering: .releasing)
         sync.deadline.signal()
         sync.unlock()
@@ -437,7 +397,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(done.load(ordering: .acquiring) == true)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a channel broadcast ends a timed wait on its condition before the timeout`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
@@ -451,11 +411,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
             sync.unlock()
         }
 
-        while !waiterReady.load(ordering: .acquiring) {
-            smallSleep(milliseconds: 1)
-        }
-
-        sync.lock()
+        lock(sync, once: { waiterReady.load(ordering: .acquiring) })
         sync.worker.broadcast()
         sync.unlock()
 
@@ -464,7 +420,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(woken.load(ordering: .acquiring) == true)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `broadcast all wakes the waiters of every condition`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
@@ -488,11 +444,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
             sync.unlock()
         }
 
-        while waitersReady.load(ordering: .acquiring) < 2 {
-            smallSleep(milliseconds: 1)
-        }
-
-        sync.lock()
+        lock(sync, once: { waitersReady.load(ordering: .acquiring) >= 2 })
         sync.broadcast.all()
         sync.unlock()
 
@@ -502,7 +454,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(waitersWoken.load(ordering: .acquiring) == 2)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a plain wait is woken by a signal`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
@@ -518,11 +470,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
             sync.unlock()
         }
 
-        while !waiterReady.load(ordering: .acquiring) {
-            smallSleep(milliseconds: 1)
-        }
-
-        sync.lock()
+        lock(sync, once: { waiterReady.load(ordering: .acquiring) })
         done.store(true, ordering: .releasing)
         sync.signal(condition: 0)
         sync.unlock()
@@ -532,7 +480,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(done.load(ordering: .acquiring) == true)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a counted channel wait that times out leaves no waiter`() {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
@@ -556,7 +504,7 @@ extension `Synchronizer.Blocking Tests`.Unit {
     }
 
     #if os(macOS) || os(Linux) || os(Windows)
-        @Test(.timeLimit(.minutes(1)))
+        @Test(.hang)
         func `a lock with a negative number of conditions has no value`() async {
             await #expect(processExitsWith: .failure) {
                 // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
@@ -567,7 +515,7 @@ extension `Synchronizer.Blocking Tests`.Unit {
 }
 
 extension `Synchronizer.Blocking Tests`.Integration {
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a wait without a deadline ends at its signal`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
@@ -594,7 +542,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(woken.load(ordering: .acquiring) == true)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a counted wait without a deadline ends at its signal`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
@@ -617,7 +565,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(woken.load(ordering: .acquiring) == true)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a counted channel wait is woken before its timeout`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
@@ -640,7 +588,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(woken.load(ordering: .acquiring) == true)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a channel wait is woken before its deadline`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
@@ -663,7 +611,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(woken.load(ordering: .acquiring) == true)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `a counted wait on one condition counts and answers on that condition alone`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<2>()
@@ -689,7 +637,7 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(woken.load(ordering: .acquiring) == true)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `the waiters can be counted without holding the lock`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
@@ -708,14 +656,14 @@ extension `Synchronizer.Blocking Tests`.Integration {
         #expect(sync.waiters(condition: 0) == 0)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `synchronize lets one thread in at a time`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
         #expect(try Overlaps.count { overlaps in sync.synchronize { overlaps.pass() } } == 0)
     }
 
-    @Test(.timeLimit(.minutes(1)))
+    @Test(.hang)
     func `lock lets one thread in until unlock`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()

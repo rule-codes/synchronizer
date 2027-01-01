@@ -1,9 +1,10 @@
 import Kernel_Thread
+import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Synchronizer
 import Testing
 
-@Suite(.timeLimit(.minutes(1)))
+@Suite(.hang)
 struct `Synchronizer.Owning Tests` {}
 
 extension `Synchronizer.Owning Tests` {
