@@ -12,7 +12,8 @@ let package = Package(
         .visionOS(.v27),
     ],
     products: [
-        .library(name: "Synchronizer", targets: ["Synchronizer"])
+        .library(name: "Synchronizer", targets: ["Synchronizer"]),
+        .library(name: "Synchronizer Test Support", targets: ["Synchronizer Test Support"]),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/finite", branch: "main"),
@@ -27,10 +28,19 @@ let package = Package(
                 .product(name: "Kernel", package: "kernel"),
             ]
         ),
+        .target(
+            name: "Synchronizer Test Support",
+            dependencies: [
+                .target(name: "Synchronizer"),
+                .product(name: "Kernel Thread", package: "kernel"),
+            ],
+            path: "Tests/Support"
+        ),
         .testTarget(
             name: "Synchronizer Tests",
             dependencies: [
                 .target(name: "Synchronizer"),
+                .target(name: "Synchronizer Test Support"),
                 .product(name: "Kernel Thread", package: "kernel"),
                 .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]

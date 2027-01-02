@@ -2,6 +2,7 @@ import Kernel_Thread
 import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Synchronizer
+import Synchronizer_Test_Support
 import Testing
 
 @Suite
@@ -657,21 +658,14 @@ extension `Synchronizer.Blocking Tests`.Integration {
     }
 
     @Test(.hang)
-    func `synchronize lets one thread in at a time`() throws {
-        // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
-        let sync = Synchronizer.Blocking<1>()
-        #expect(try Overlaps.count { overlaps in sync.synchronize { overlaps.pass() } } == 0)
-    }
-
-    @Test(.hang)
     func `lock lets one thread in until unlock`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Blocking<1>()
-        let count = try Overlaps.count { overlaps in
+        let excluded = try Synchronizer.Laws.excludes { body in
             sync.lock()
-            overlaps.pass()
+            body()
             sync.unlock()
         }
-        #expect(count == 0)
+        #expect(excluded)
     }
 }

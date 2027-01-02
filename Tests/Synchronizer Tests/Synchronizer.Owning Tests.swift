@@ -2,6 +2,7 @@ import Kernel_Thread
 import Standard_Library_Extensions_Test_Support
 import Synchronization
 import Synchronizer
+import Synchronizer_Test_Support
 import Testing
 
 @Suite(.hang)
@@ -314,20 +315,20 @@ extension `Synchronizer.Owning Tests`.Integration {
     func `the body of a wait runs in one thread at a time`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(0)
-        let count = try Overlaps.count { overlaps in
-            sync.wait(condition: 0) { (_: inout Int) -> Void? in overlaps.pass() }
+        let excluded = try Synchronizer.Laws.excludes { body in
+            sync.wait(condition: 0) { (_: inout Int) -> Void? in body() }
         }
-        #expect(count == 0)
+        #expect(excluded)
     }
 
     @Test
     func `the body of a wait with a deadline runs in one thread at a time`() throws {
         // SAFETY: this lock is what the test exercises, so no actor or atomic can take its place.
         let sync = Synchronizer.Owning<1, _>(0)
-        let count = try Overlaps.count { overlaps in
-            _ = sync.wait(condition: 0, until: .never) { (_: inout Int, _: Bool) -> Void? in overlaps.pass() }
+        let excluded = try Synchronizer.Laws.excludes { body in
+            _ = sync.wait(condition: 0, until: .never) { (_: inout Int, _: Bool) -> Void? in body() }
         }
-        #expect(count == 0)
+        #expect(excluded)
     }
 
     @Test
